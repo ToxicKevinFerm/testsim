@@ -47,6 +47,7 @@ export const api = {
   QuickSim: (key: string, group: number, fightId: string) => call<QuickSimResult>('QuickSim', key, group, fightId),
   ComparePlaystyles: (key: string, group: number, fightId: string) =>
     call<Playstyle[] | null>('ComparePlaystyles', key, group, fightId),
+  SetRuleset: (region: string, realm: string, ruleset: string) => call<CharacterSummary[] | null>('SetRuleset', region, realm, ruleset),
   Instances: (key: string) => call<Instance[] | null>('Instances', key),
   Sources: (key: string) => call<Source[] | null>('Sources', key),
   UpgradeFinder: (key: string, group: number, fightId: string, zoneIds: number[], sources: string[]) =>

@@ -38,15 +38,15 @@ func Get() *DB {
 
 func build(ui *proto.UIDatabase) *DB {
 	d := &DB{
-		Items:      make(map[int32]*proto.UIItem, len(ui.Items)),
-		Enchants:   map[int32]*proto.UIEnchant{},
-		Suffixes:   map[int32]*proto.ItemRandomSuffix{},
-		Spells:     map[int32]*proto.IconData{},
-		ItemIcons:  map[int32]*proto.IconData{},
-		Zones:      map[int32]*proto.UIZone{},
-		NPCs:       map[int32]*proto.UINPC{},
-		Factions:   map[int32]string{},
-		DropsByNPC: map[int32][]*proto.UIItem{},
+		Items:       make(map[int32]*proto.UIItem, len(ui.Items)),
+		Enchants:    map[int32]*proto.UIEnchant{},
+		Suffixes:    map[int32]*proto.ItemRandomSuffix{},
+		Spells:      map[int32]*proto.IconData{},
+		ItemIcons:   map[int32]*proto.IconData{},
+		Zones:       map[int32]*proto.UIZone{},
+		NPCs:        map[int32]*proto.UINPC{},
+		Factions:    map[int32]string{},
+		DropsByNPC:  map[int32][]*proto.UIItem{},
 		DropsByName: map[string][]*proto.UIItem{},
 	}
 	for _, it := range ui.Items {

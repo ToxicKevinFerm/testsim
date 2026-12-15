@@ -19,8 +19,10 @@ import (
 func classWeapons(c proto.Class) map[proto.WeaponType]core.EligibleWeaponType {
 	return core.ClassWeaponTypeCapabilities[c]
 }
-func classRanged(c proto.Class) []proto.RangedWeaponType { return core.ClassRangedWeaponTypeCapabilities[c] }
-func classArmor(c proto.Class) []proto.ArmorType         { return core.ClassArmorTypeCapabilities[c] }
+func classRanged(c proto.Class) []proto.RangedWeaponType {
+	return core.ClassRangedWeaponTypeCapabilities[c]
+}
+func classArmor(c proto.Class) []proto.ArmorType { return core.ClassArmorTypeCapabilities[c] }
 
 // Whether the spec can hold a weapon in the off hand.
 func canDualWield(spec proto.Spec) bool {

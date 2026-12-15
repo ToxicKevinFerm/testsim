@@ -105,6 +105,8 @@ export interface CharacterSummary {
   key: string
   name: string
   realm: string
+  region: string
+  ruleset: string
   class: string
   race: string
   level: number

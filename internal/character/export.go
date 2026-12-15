@@ -17,6 +17,8 @@ type Export struct {
 	Account      string
 	Name         string
 	Realm        string
+	Region       string // EU, NA, KR, TW or CN.
+	RealmID      int32
 	Class        string // HUNTER...
 	Race         string // The game's race file token: Orc, Scourge, NightElf...
 	Faction      string
@@ -102,8 +104,9 @@ func ParseExportFile(src []byte, account string) ([]*Export, error) {
 func readEntry(key, account string, t luasv.Table) *Export {
 	e := &Export{
 		Key: key, Account: account,
-		Name: t.String("name"), Realm: t.String("realm"), Class: strings.ToUpper(t.String("class")),
-		Race: t.String("race"), Faction: t.String("faction"), Level: t.Int("level"), Guild: t.String("guild"),
+		Name: t.String("name"), Realm: t.String("realm"), Region: RegionName(t.String("region")), RealmID: t.Int("realmID"),
+		Class: strings.ToUpper(t.String("class")),
+		Race:  t.String("race"), Faction: t.String("faction"), Level: t.Int("level"), Guild: t.String("guild"),
 		Updated: int64(t.Number("updated")), ActiveGroup: t.Int("activeGroup"),
 		Groups: map[int32]map[int32]int32{}, Equipped: map[int32]ItemString{},
 		BankUpdated: int64(t.Number("bankUpdated")), InboxApplied: t.String("inboxApplied"),
@@ -159,4 +162,14 @@ func readBag(t luasv.Table) []BagEntry {
 		}
 	}
 	return out
+}
+
+// The region as players write it: the game's US is NA.
+func RegionName(code string) string {
+	switch c := strings.ToUpper(strings.TrimSpace(code)); c {
+	case "US":
+		return "NA"
+	default:
+		return c
+	}
 }

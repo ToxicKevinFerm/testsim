@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -173,9 +174,10 @@ func (a *App) Characters() []api.CharacterSummary {
 
 func (a *App) summary(e *character.Export) api.CharacterSummary {
 	s := api.CharacterSummary{
-		Key: e.Key, Name: e.Name, Realm: e.Realm, Class: e.Class, Race: e.RaceName(), Level: e.Level,
+		Key: e.Key, Name: e.Name, Realm: e.Realm, Region: e.Region, Class: e.Class, Race: e.RaceName(), Level: e.Level,
 		Faction: e.Faction, Guild: e.Guild, LastSync: e.Updated,
 	}
+	a.store.Read(func(d *store.Data) { s.Ruleset = d.Rulesets[e.Region+"/"+e.Realm] })
 	upgrades := 0
 	for _, g := range e.GroupOrder() {
 		grp, err := sims.ReadGroup(e, g)
@@ -236,6 +238,23 @@ func (a *App) playstyle(key string, g *sims.Group) *sims.Playstyle {
 	id := ""
 	a.store.Read(func(d *store.Data) { id = d.Playstyles[groupKey(key, g.Group)] })
 	return g.Playstyle(id)
+}
+
+var rulesets = []string{"PvP", "Normal", "RP", "RP-PvP", "Hardcore"}
+
+// Sets the ruleset of a realm, which the game shows only on the realm list before login. "" clears it.
+func (a *App) SetRuleset(region, realm, ruleset string) ([]api.CharacterSummary, error) {
+	if ruleset != "" && !slices.Contains(rulesets, ruleset) {
+		return nil, fmt.Errorf("no ruleset %s: pick one of %s", ruleset, strings.Join(rulesets, ", "))
+	}
+	a.store.Update(func(d *store.Data) {
+		if ruleset == "" {
+			delete(d.Rulesets, region+"/"+realm)
+		} else {
+			d.Rulesets[region+"/"+realm] = ruleset
+		}
+	})
+	return a.Characters(), nil
 }
 
 func (a *App) Character(key string) (api.Character, error) {

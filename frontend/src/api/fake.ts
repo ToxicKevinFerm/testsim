@@ -113,7 +113,7 @@ const I = {
 }
 
 const vaelstrix: Character = {
-  key: 'Emberforge/Vaelstrix', name: 'Vaelstrix', realm: 'Emberforge', class: 'HUNTER', race: 'Orc', level: 60,
+  key: 'Emberforge/Vaelstrix', name: 'Vaelstrix', realm: 'Emberforge', region: 'EU', ruleset: '', class: 'HUNTER', race: 'Orc', level: 60,
   faction: 'Horde', guild: 'Ashen Vigil', lastSync: now() - 130, dps: 1068, note: '3 upgrades',
   specs: [],
   specList: [
@@ -164,13 +164,13 @@ const vaelstrix: Character = {
 
 // ----- the others, thinner -----
 
-type Gen = { cls: string; race: string; level: number; realm: string; faction: string; name: string; specs: [string, string, boolean, string][]; dps: number; note: string }
+type Gen = { cls: string; race: string; level: number; realm: string; region: string; ruleset: string; faction: string; name: string; specs: [string, string, boolean, string][]; dps: number; note: string }
 function generic(g: Gen): Character {
   const t: TalentRow[] = [['Talent', 0, 1, 5, 'spell_holy_auraoflight'], ['Talent', 1, 0, 3, 'spell_nature_lightning'], ['Talent', 1, 2, 5, 'ability_kick'], ['Talent', 2, 1, 1, 'ability_parry']]
   const defs = g.specs.map(([n]) => ({ name: n, t }))
   while (defs.length < 3) defs.push({ name: 'Other', t })
   return {
-    key: `${g.realm}/${g.name}`, name: g.name, realm: g.realm, class: g.cls, race: g.race, level: g.level, faction: g.faction,
+    key: `${g.realm}/${g.name}`, name: g.name, realm: g.realm, region: g.region, ruleset: g.ruleset, class: g.cls, race: g.race, level: g.level, faction: g.faction,
     guild: '', lastSync: now() - 86400 * 2, dps: g.dps, note: g.note, specs: [],
     specList: g.specs.map(([name, icon, supported, why], i) => ({
       ...spec(i + 1, i === 0, name, icon, g.cls.toLowerCase(), i === 0 ? '5531-0-0' : '0-5531-0', defs,
@@ -185,10 +185,10 @@ function generic(g: Gen): Character {
 }
 
 const others: Character[] = [
-  generic({ cls: 'DRUID', race: 'Tauren', level: 60, realm: 'Emberforge', faction: 'Horde', name: 'Grashk', specs: [['Feral', 'ability_druid_catform', true, '']], dps: 912, note: '2 missing enchants' }),
-  generic({ cls: 'SHAMAN', race: 'Troll', level: 58, realm: 'Emberforge', faction: 'Horde', name: "Zul'kesh", specs: [['Enhancement', 'spell_nature_lightningshield', true, '']], dps: 701, note: '' }),
-  generic({ cls: 'PALADIN', race: 'Human', level: 60, realm: 'Duskwatch', faction: 'Alliance', name: 'Thornwick', specs: [['Retribution', 'spell_holy_auraoflight', true, '']], dps: 846, note: '1 upgrade in bags' }),
-  generic({ cls: 'PRIEST', race: 'Dwarf', level: 52, realm: 'Duskwatch', faction: 'Alliance', name: 'Mirelle', specs: [['Shadow', 'spell_shadow_shadowwordpain', true, ''], ['Holy', 'spell_holy_holybolt', false, 'Holy heals; the app sims damage only.']], dps: 488, note: '' }),
+  generic({ cls: 'DRUID', race: 'Tauren', level: 60, realm: 'Emberforge', region: 'EU', ruleset: '', faction: 'Horde', name: 'Grashk', specs: [['Feral', 'ability_druid_catform', true, '']], dps: 912, note: '2 missing enchants' }),
+  generic({ cls: 'SHAMAN', race: 'Troll', level: 58, realm: 'Emberforge', region: 'EU', ruleset: '', faction: 'Horde', name: "Zul'kesh", specs: [['Enhancement', 'spell_nature_lightningshield', true, '']], dps: 701, note: '' }),
+  generic({ cls: 'PALADIN', race: 'Human', level: 60, realm: 'Duskwatch', region: 'EU', ruleset: '', faction: 'Alliance', name: 'Thornwick', specs: [['Retribution', 'spell_holy_auraoflight', true, '']], dps: 846, note: '1 upgrade in bags' }),
+  generic({ cls: 'PRIEST', race: 'Dwarf', level: 52, realm: 'Duskwatch', region: 'EU', ruleset: '', faction: 'Alliance', name: 'Mirelle', specs: [['Shadow', 'spell_shadow_shadowwordpain', true, ''], ['Holy', 'spell_holy_holybolt', false, 'Holy heals; the app sims damage only.']], dps: 488, note: '' }),
 ]
 
 let characters: Character[] = empty ? [] : [vaelstrix, ...others]
@@ -323,6 +323,7 @@ const methods: Record<string, (...a: never[]) => unknown> = {
   Characters: () => characters.map(summary),
   Character: (key: string) => find(key),
   Fights: () => FIGHTS,
+  SetRuleset: () => [],
   Instances: () => INSTANCES,
   Sources: () => [
     { id: 'crafted', name: 'Crafted', items: 64 },

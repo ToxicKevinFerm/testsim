@@ -11,12 +11,13 @@ import (
 )
 
 type Data struct {
-	WowDir     string                       `json:"wowDir"`
-	Playstyles map[string]string            `json:"playstyles"` // "key#group" -> playstyle id
-	DPS        map[string]float64           `json:"dps"`        // "key#group" -> last Quick Sim DPS
-	Upgrades   map[string]map[string]Hint   `json:"upgrades"`   // "key#group" -> slot -> best upgrade
-	Inbox      map[string]*InboxCharacter   `json:"inbox"`      // key -> what the inbox holds for it
-	Seen       map[string]int64             `json:"seen"`       // key -> the export time the auto sims ran for
+	WowDir     string                     `json:"wowDir"`
+	Playstyles map[string]string          `json:"playstyles"` // "key#group" -> playstyle id
+	DPS        map[string]float64         `json:"dps"`        // "key#group" -> last Quick Sim DPS
+	Upgrades   map[string]map[string]Hint `json:"upgrades"`   // "key#group" -> slot -> best upgrade
+	Inbox      map[string]*InboxCharacter `json:"inbox"`      // key -> what the inbox holds for it
+	Seen       map[string]int64           `json:"seen"`       // key -> the export time the auto sims ran for
+	Rulesets   map[string]string          `json:"rulesets"`   // "region/realm" -> PvP, Normal, RP, RP-PvP or Hardcore
 }
 
 type Hint struct {
@@ -25,11 +26,11 @@ type Hint struct {
 }
 
 type InboxCharacter struct {
-	DPS      float64          `json:"dps"`
-	Spec     string           `json:"spec"`
-	Fight    string           `json:"fight"`
-	Upgrades map[int32]Hint   `json:"upgrades"`
-	Sets     []InboxSet       `json:"sets"`
+	DPS      float64        `json:"dps"`
+	Spec     string         `json:"spec"`
+	Fight    string         `json:"fight"`
+	Upgrades map[int32]Hint `json:"upgrades"`
+	Sets     []InboxSet     `json:"sets"`
 }
 
 type InboxSet struct {
@@ -76,6 +77,9 @@ func (s *Store) init() {
 	}
 	if d.Seen == nil {
 		d.Seen = map[string]int64{}
+	}
+	if d.Rulesets == nil {
+		d.Rulesets = map[string]string{}
 	}
 }
 

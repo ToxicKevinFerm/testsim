@@ -26,9 +26,9 @@ func SimCommit() string {
 }
 
 type TalentDef struct {
-	FieldName    string `json:"fieldName"`
-	FancyName    string `json:"fancyName"`
-	Location     struct {
+	FieldName string `json:"fieldName"`
+	FancyName string `json:"fancyName"`
+	Location  struct {
 		RowIdx int32 `json:"rowIdx"`
 		ColIdx int32 `json:"colIdx"`
 	} `json:"location"`

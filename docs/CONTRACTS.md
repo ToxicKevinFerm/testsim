@@ -17,7 +17,9 @@ WoWSimsLinkDB = {
 	["characters"] = {
 		["Isold/Neteyes"] = {                -- realm .. "/" .. name
 			["name"] = "Neteyes",
-			["realm"] = "Isold",              -- GetRealmName()
+			["realm"] = "Isold",              -- GetRealmName(), else GetNormalizedRealmName(); "" when neither answers
+			["region"] = "EU",                -- GetCurrentRegionName(): US, EU, KR, TW, CN
+			["realmID"] = 6948,               -- GetRealmID()
 			["class"] = "HUNTER",             -- select(2, UnitClass("player"))
 			["race"] = "Orc",                 -- select(2, UnitRace("player")): Human, Orc, Dwarf, NightElf, Scourge, Tauren, Gnome, Troll, BloodElf, Draenei
 			["faction"] = "Horde",            -- UnitFactionGroup("player")
@@ -88,6 +90,7 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 | `InstallAddon` | | `Status` |
 | `Characters` | | `CharacterSummary[]` |
 | `Character` | `key string` | `Character` |
+| `SetRuleset` | `region string, realm string, ruleset string` | `CharacterSummary[]`: the ruleset (PvP, Normal, RP, RP-PvP, Hardcore) the game shows only before login, kept per realm |
 | `Fights` | `key string` | `FightGroup[]`: Practice, then the raids and dungeons near the character's level |
 | `SetPlaystyle` | `key string, group int, playstyle string` | `Character` |
 | `QuickSim` | `key string, group int, fightId string` | `QuickSimResult` |

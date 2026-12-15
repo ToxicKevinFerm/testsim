@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -196,6 +197,9 @@ func (w *Watcher) Poll() {
 			if e.Realm == "" {
 				e.Realm = realmFromFolders(filepath.Dir(filepath.Dir(f)), e.Name, e.Updated)
 			}
+			if e.Region == "" {
+				e.Region = portal(dir)
+			}
 			old := w.chars[e.Key]
 			if old == nil || old.Updated != e.Updated {
 				changed = append(changed, e)
@@ -293,4 +297,18 @@ func realmFromFolders(accountDir, name string, updated int64) string {
 		}
 	}
 	return best
+}
+
+var portalLine = regexp.MustCompile(`(?m)^SET portal "([A-Za-z]+)"`)
+
+// The region the game's Config.wtf connects to (SET portal "EU"), for exports from before the addon wrote one.
+func portal(dir string) string {
+	b, err := os.ReadFile(filepath.Join(dir, "WTF", "Config.wtf"))
+	if err != nil {
+		return ""
+	}
+	if m := portalLine.FindSubmatch(b); m != nil {
+		return character.RegionName(string(m[1]))
+	}
+	return ""
 }

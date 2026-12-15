@@ -116,7 +116,7 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
         <Icon icon={spec?.icon} className="xl" />
         <div>
           <div className="nm" style={{ color: classColor(char.class) }}>{char.name}</div>
-          <div className="muted">Level {char.level} {char.race} {className(char.class)} · {char.realm}</div>
+          <div className="muted">Level {char.level} {char.race} {className(char.class)} · {[char.realm, char.region, char.ruleset].filter(Boolean).join(' · ')}</div>
         </div>
         {specs.length > 0 && (
           <div className="specs">

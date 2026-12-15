@@ -7,6 +7,8 @@ import { Icon } from '../ui/Icon'
 import { toastError } from '../ui/Toast'
 import { WowDir } from '../ui/WowDir'
 
+const RULESETS = ['PvP', 'Normal', 'RP', 'RP-PvP', 'Hardcore']
+
 export function Characters({ stamp, status, onStatus }: { stamp: number; status: Status | null; onStatus: (s: Status) => void }) {
   const [list, setList] = useState<CharacterSummary[] | null>(null)
   useEffect(() => {
@@ -20,8 +22,11 @@ export function Characters({ stamp, status, onStatus }: { stamp: number; status:
     }
   }, [stamp])
 
+  // One group per realm in its region.
   const realms = new Map<string, CharacterSummary[]>()
-  for (const c of list ?? []) realms.set(c.realm, [...(realms.get(c.realm) ?? []), c])
+  for (const c of list ?? []) realms.set(`${c.region}/${c.realm}`, [...(realms.get(`${c.region}/${c.realm}`) ?? []), c])
+  const setRuleset = (c: CharacterSummary, ruleset: string) =>
+    api.SetRuleset(c.region, c.realm, ruleset).then((l) => setList(l ?? []), (e) => toastError(errorText(e)))
 
   return (
     <section className="screen">
@@ -32,11 +37,25 @@ export function Characters({ stamp, status, onStatus }: { stamp: number; status:
         </div>
       </div>
       {list && list.length === 0 && status && <Welcome status={status} onStatus={onStatus} />}
-      {[...realms].map(([realm, chars]) => {
+      {[...realms].map(([group, chars]) => {
         const factions = [...new Set(chars.map((c) => c.faction))]
+        const first = chars[0]
         return (
-          <div className="realm" key={realm}>
-            <div className="realm-h">{realm}{factions.length === 1 && factions[0] ? ` · ${factions[0]}` : ''}</div>
+          <div className="realm" key={group}>
+            <div className="realm-h">
+              <span>{first.realm || 'Unknown realm'}</span>
+              {first.region && <span className="tag region">{first.region}</span>}
+              <select
+                className={`tag ruleset rs-${(first.ruleset || 'none').toLowerCase()}`}
+                value={first.ruleset}
+                title="The game shows a realm's ruleset only on the realm list, so set it once here"
+                onChange={(e) => setRuleset(first, e.target.value)}
+              >
+                <option value="">Set ruleset</option>
+                {RULESETS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+              {factions.length === 1 && factions[0] && <span>{factions[0]}</span>}
+            </div>
             <div className="plates">{chars.map((c) => <Plate key={c.key} c={c} />)}</div>
           </div>
         )

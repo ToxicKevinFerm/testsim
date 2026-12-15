@@ -288,3 +288,13 @@ h2 { font-size: 15px; color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .progress.run i { animation-duration: 3s; } }
 
 .group-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 12px 6px 4px; }
+
+.realm-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tag { font: 600 11px var(--f-ui); letter-spacing: .06em; padding: 3px 7px; border-radius: 5px; border: 1px solid var(--edge2); background: var(--pane2); color: var(--fg); text-transform: none; }
+.tag.region { color: var(--gold); border-color: #6b5520; }
+select.tag { cursor: pointer; appearance: none; padding-right: 7px; }
+select.tag.rs-none { color: var(--dim); border-style: dashed; }
+select.tag.rs-pvp { color: #ff6b5b; border-color: #6b2a24; }
+select.tag.rs-rp, select.tag.rs-rp-pvp { color: #3ddc5b; border-color: #1f6b30; }
+select.tag.rs-hardcore { color: #ffb44a; border-color: #6b4a1a; }
+select.tag option { color: #ece8df; background: #17181e; }

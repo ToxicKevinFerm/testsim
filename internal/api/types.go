@@ -85,20 +85,20 @@ type Stat struct {
 
 // One of the character's two talent specs (dual spec).
 type Spec struct {
-	Group        int32       `json:"group"`        // 1 or 2.
-	Active       bool        `json:"active"`       // The one active in game at the last export.
-	Name         string      `json:"name"`         // The tree with the most points: Survival, Retribution...
-	Icon         string      `json:"icon"`         // That tree's icon.
-	SimSpec      string      `json:"simSpec"`      // The sim's spec, such as hunter or retribution_paladin.
-	Supported    bool        `json:"supported"`    // Whether the app can sim this spec yet.
-	Talents      string      `json:"talents"`      // The sim's talent string, such as -00530501114-500230230050221051.
-	Points       []int32     `json:"points"`       // Points per tree.
-	Trees        []Tree      `json:"trees"`        // The class's three trees with this spec's ranks.
-	Playstyle    string      `json:"playstyle"`    // The chosen Playstyle.ID.
-	Playstyles   []Playstyle `json:"playstyles"`   // Empty when the spec is not supported.
-	Stats        []Stat      `json:"stats"`        // The key stats for this spec, in the character's gear, raid buffed.
-	DPS          float64     `json:"dps"`          // The last Quick Sim with the chosen playstyle, 0 for none.
-	Unsupported  string      `json:"unsupported"`  // Why Supported is false, or "".
+	Group       int32       `json:"group"`       // 1 or 2.
+	Active      bool        `json:"active"`      // The one active in game at the last export.
+	Name        string      `json:"name"`        // The tree with the most points: Survival, Retribution...
+	Icon        string      `json:"icon"`        // That tree's icon.
+	SimSpec     string      `json:"simSpec"`     // The sim's spec, such as hunter or retribution_paladin.
+	Supported   bool        `json:"supported"`   // Whether the app can sim this spec yet.
+	Talents     string      `json:"talents"`     // The sim's talent string, such as -00530501114-500230230050221051.
+	Points      []int32     `json:"points"`      // Points per tree.
+	Trees       []Tree      `json:"trees"`       // The class's three trees with this spec's ranks.
+	Playstyle   string      `json:"playstyle"`   // The chosen Playstyle.ID.
+	Playstyles  []Playstyle `json:"playstyles"`  // Empty when the spec is not supported.
+	Stats       []Stat      `json:"stats"`       // The key stats for this spec, in the character's gear, raid buffed.
+	DPS         float64     `json:"dps"`         // The last Quick Sim with the chosen playstyle, 0 for none.
+	Unsupported string      `json:"unsupported"` // Why Supported is false, or "".
 }
 
 // A character in the list.
@@ -106,8 +106,10 @@ type CharacterSummary struct {
 	Key      string        `json:"key"` // "Realm/Name".
 	Name     string        `json:"name"`
 	Realm    string        `json:"realm"`
-	Class    string        `json:"class"` // HUNTER, PALADIN... (the game's class token).
-	Race     string        `json:"race"`  // Display name: Orc, Night Elf, Undead...
+	Region   string        `json:"region"`  // EU, NA, KR, TW or CN; "" when not known.
+	Ruleset  string        `json:"ruleset"` // PvP, Normal, RP, RP-PvP or Hardcore, as set in the app; "" until set.
+	Class    string        `json:"class"`   // HUNTER, PALADIN... (the game's class token).
+	Race     string        `json:"race"`    // Display name: Orc, Night Elf, Undead...
 	Level    int32         `json:"level"`
 	Faction  string        `json:"faction"` // Alliance or Horde.
 	Guild    string        `json:"guild"`
@@ -152,7 +154,7 @@ type Fight struct {
 	Level     int32   `json:"level"`
 	MobType   string  `json:"mobType"` // Beast, Dragonkin, Undead...; Unknown when not known.
 	Targets   int32   `json:"targets"`
-	Duration  float64 `json:"duration"` // Seconds.
+	Duration  float64 `json:"duration"`  // Seconds.
 	Estimated bool    `json:"estimated"` // The level, type or length is a guess.
 	Adds      string  `json:"adds"`      // The adds a raid boss brings, such as "21 Treant"; the sim does not fight them.
 	RaidSize  int32   `json:"raidSize"`  // 40, 20 or 10 for a raid boss; 0 otherwise.
@@ -187,8 +189,8 @@ type QuickSimResult struct {
 	Seconds    float64   `json:"seconds"` // How long the sim took.
 	Fight      Fight     `json:"fight"`
 	Playstyle  string    `json:"playstyle"`
-	Abilities  []Ability `json:"abilities"` // Most damage first; the pet is one row.
-	PetShare   float64   `json:"petShare"`  // 0..1.
+	Abilities  []Ability `json:"abilities"`  // Most damage first; the pet is one row.
+	PetShare   float64   `json:"petShare"`   // 0..1.
 	OOMSeconds float64   `json:"oomSeconds"` // When the player first runs out of mana, 0 when never.
 	Stats      []Stat    `json:"stats"`
 }
@@ -206,7 +208,7 @@ type Instance struct {
 
 // Gear from outside dungeons and raids the Upgrade Finder can also look at.
 type Source struct {
-	ID    string `json:"id"`    // crafted, pvp, rep, vendor or quest.
+	ID    string `json:"id"` // crafted, pvp, rep, vendor or quest.
 	Name  string `json:"name"`
 	Items int32  `json:"items"` // How many the character could wear.
 }
@@ -229,7 +231,7 @@ type BossUpgrades struct {
 
 type UpgradeResult struct {
 	BaseDPS float64        `json:"baseDps"`
-	Bosses  []BossUpgrades `json:"bosses"` // Best first; bosses with no upgrade last.
+	Bosses  []BossUpgrades `json:"bosses"`  // Best first; bosses with no upgrade last.
 	Checked int32          `json:"checked"` // Items simmed.
 	Seconds float64        `json:"seconds"`
 }
@@ -244,13 +246,13 @@ type BagSet struct {
 	DPS   float64 `json:"dps"`
 	Delta float64 `json:"delta"`
 	Stdev float64 `json:"stdev"`
-	Tie   bool    `json:"tie"` // Within the error of the best set.
+	Tie   bool    `json:"tie"`   // Within the error of the best set.
 	Swaps []Swap  `json:"swaps"` // Empty for what the character wears.
 }
 
 type BagsResult struct {
 	BaseDPS float64  `json:"baseDps"`
-	Sets    []BagSet `json:"sets"` // Best first, at most 5.
+	Sets    []BagSet `json:"sets"`    // Best first, at most 5.
 	Checked int32    `json:"checked"` // Gear sets simmed.
 	Seconds float64  `json:"seconds"`
 }
