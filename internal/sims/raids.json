@@ -1,0 +1,413 @@
+{
+ "source": "Warcraft Logs (forever), top-100 DPS ranking kills, read 2026-12-15",
+ "encounters": [
+  {
+   "encounter": 3341,
+   "name": "Anara Chillwind",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    249787
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 1287725,
+   "adds": "",
+   "duration": 131.7,
+   "kills": 91
+  },
+  {
+   "encounter": 3338,
+   "name": "Old Gloomlurker",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250070
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 1428900,
+   "adds": "3 Mist-Forgotten Horror",
+   "duration": 149.1,
+   "kills": 78
+  },
+  {
+   "encounter": 3345,
+   "name": "Gharalis the Abyssal",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250075,
+    254472
+   ],
+   "level": 63,
+   "mobType": "Demon",
+   "mobTypeEstimated": true,
+   "targets": 2,
+   "health": 600138,
+   "adds": "",
+   "duration": 176.2,
+   "kills": 95
+  },
+  {
+   "encounter": 3337,
+   "name": "Bandalar, Summit Guardian",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    249790
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 1881385,
+   "adds": "21 Treant",
+   "duration": 180.7,
+   "kills": 93
+  },
+  {
+   "encounter": 3344,
+   "name": "Ancient of Decay",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250076
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 1976588,
+   "adds": "",
+   "duration": 188.2,
+   "kills": 90
+  },
+  {
+   "encounter": 3346,
+   "name": "Kathris the Haunted",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250077
+   ],
+   "level": 63,
+   "mobType": "Undead",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 4488750,
+   "adds": "",
+   "duration": 205.8,
+   "kills": 87
+  },
+  {
+   "encounter": 3343,
+   "name": "Tracker Stillwind",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250074
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 2305292,
+   "adds": "",
+   "duration": 243.2,
+   "kills": 88
+  },
+  {
+   "encounter": 3340,
+   "name": "Sylvestris Dusksong",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250071,
+    257638
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 2,
+   "health": 2829222,
+   "adds": "",
+   "duration": 262.5,
+   "kills": 85
+  },
+  {
+   "encounter": 3348,
+   "name": "Nythus the Dreambound",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250078
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 3332195,
+   "adds": "25 Crushing Bramble",
+   "duration": 284.4,
+   "kills": 77
+  },
+  {
+   "encounter": 3347,
+   "name": "Council of Thorns",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250082,
+    250083,
+    250084,
+    250085
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 2500575,
+   "adds": "36 Treant",
+   "duration": 296.0,
+   "kills": 26
+  },
+  {
+   "encounter": 3339,
+   "name": "Time-Lost Battalion",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250080,
+    250081,
+    261790
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 3,
+   "health": 881155,
+   "adds": "5 Archer, 4 Treant Sapling",
+   "duration": 312.8,
+   "kills": 92
+  },
+  {
+   "encounter": 3342,
+   "name": "Elder Minderel",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    253861,
+    254160,
+    254161
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 3,
+   "health": 1428900,
+   "adds": "23 Blackthorne Sentinel, 14 Druid of the Talon, 4 Druid of the Claw",
+   "duration": 316.2,
+   "kills": 78
+  },
+  {
+   "encounter": 3349,
+   "name": "The Wild King",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250079
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 3981868,
+   "adds": "15 Silken Tomb",
+   "duration": 466.4,
+   "kills": 48
+  },
+  {
+   "encounter": 251084,
+   "name": "Onyxia",
+   "raid": "Onyxia's Lair",
+   "zoneId": 2159,
+   "raidSize": 40,
+   "npcIds": [
+    10184
+   ],
+   "level": 63,
+   "mobType": "Dragonkin",
+   "mobTypeEstimated": false,
+   "targets": 1,
+   "health": 6044247,
+   "adds": "167 Onyxian Whelp",
+   "duration": 598.4,
+   "kills": 84
+  },
+  {
+   "encounter": 3491,
+   "name": "Chillhowl",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259867
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 623953,
+   "adds": "",
+   "duration": 137.2,
+   "kills": 98
+  },
+  {
+   "encounter": 3483,
+   "name": "Well of Sorrow",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259866
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 842098,
+   "adds": "15 Corrupted Tear",
+   "duration": 169.9,
+   "kills": 99
+  },
+  {
+   "encounter": 3486,
+   "name": "Elder Tangleclaw",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259904
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 714450,
+   "adds": "36 Raging Rumbler, 3 Earth Totem",
+   "duration": 172.2,
+   "kills": 91
+  },
+  {
+   "encounter": 3489,
+   "name": "Khalith the Dreadspinner",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259902,
+    271308
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 2,
+   "health": 342936,
+   "adds": "",
+   "duration": 175.9,
+   "kills": 93
+  },
+  {
+   "encounter": 3484,
+   "name": "Amethrax",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259907
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 857340,
+   "adds": "",
+   "duration": 177.3,
+   "kills": 100
+  },
+  {
+   "encounter": 3487,
+   "name": "Del'lynar Songwood",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259911
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 1,
+   "health": 833525,
+   "adds": "",
+   "duration": 220.3,
+   "kills": 5
+  },
+  {
+   "encounter": 3485,
+   "name": "Ravus and Darlissa",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259905,
+    259906
+   ],
+   "level": 63,
+   "mobType": "Undead",
+   "mobTypeEstimated": true,
+   "targets": 2,
+   "health": 971652,
+   "adds": "",
+   "duration": 310.2,
+   "kills": 5
+  },
+  {
+   "encounter": 3490,
+   "name": "Sonya Darkhallow",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259912,
+    261108
+   ],
+   "level": 63,
+   "mobType": "Unknown",
+   "mobTypeEstimated": true,
+   "targets": 2,
+   "health": 1000000,
+   "adds": "",
+   "duration": 361.5,
+   "kills": 1
+  }
+ ]
+}

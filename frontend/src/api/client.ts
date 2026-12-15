@@ -6,6 +6,7 @@ import type {
   CharacterSummary,
   FightGroup,
   Instance,
+  Source,
   Playstyle,
   QuickSimResult,
   Status,
@@ -47,8 +48,9 @@ export const api = {
   ComparePlaystyles: (key: string, group: number, fightId: string) =>
     call<Playstyle[] | null>('ComparePlaystyles', key, group, fightId),
   Instances: (key: string) => call<Instance[] | null>('Instances', key),
-  UpgradeFinder: (key: string, group: number, fightId: string, zoneIds: number[]) =>
-    call<UpgradeResult>('UpgradeFinder', key, group, fightId, zoneIds),
+  Sources: (key: string) => call<Source[] | null>('Sources', key),
+  UpgradeFinder: (key: string, group: number, fightId: string, zoneIds: number[], sources: string[]) =>
+    call<UpgradeResult>('UpgradeFinder', key, group, fightId, zoneIds, sources),
   BestInBags: (key: string, group: number, fightId: string, excludeItemIds: number[]) =>
     call<BagsResult>('BestInBags', key, group, fightId, excludeItemIds),
   SendSetToGame: (key: string, name: string, swaps: Swap[]) => call<Status>('SendSetToGame', key, name, swaps),

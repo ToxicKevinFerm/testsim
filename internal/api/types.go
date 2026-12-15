@@ -154,6 +154,9 @@ type Fight struct {
 	Targets   int32   `json:"targets"`
 	Duration  float64 `json:"duration"` // Seconds.
 	Estimated bool    `json:"estimated"` // The level, type or length is a guess.
+	Adds      string  `json:"adds"`      // The adds a raid boss brings, such as "21 Treant"; the sim does not fight them.
+	RaidSize  int32   `json:"raidSize"`  // 40, 20 or 10 for a raid boss; 0 otherwise.
+	Kills     int32   `json:"kills"`     // How many logged kills the length is the median of; 0 when not from logs.
 }
 
 type FightGroup struct {
@@ -191,6 +194,14 @@ type Instance struct {
 	Bosses   int32  `json:"bosses"`
 	MinLevel int32  `json:"minLevel"` // The lowest required level of its loot.
 	MaxLevel int32  `json:"maxLevel"`
+	Raid     bool   `json:"raid"`
+}
+
+// Gear from outside dungeons and raids the Upgrade Finder can also look at.
+type Source struct {
+	ID    string `json:"id"`    // crafted, pvp, rep, vendor or quest.
+	Name  string `json:"name"`
+	Items int32  `json:"items"` // How many the character could wear.
 }
 
 type ItemUpgrade struct {
@@ -203,7 +214,7 @@ type ItemUpgrade struct {
 type BossUpgrades struct {
 	NpcID int32         `json:"npcId"`
 	Name  string        `json:"name"`
-	Zone  string        `json:"zone"`
+	Zone  string        `json:"zone"` // The raid or dungeon, or the kind of source: Crafted, PvP, Reputation, Vendor, Quest.
 	Icon  string        `json:"icon"`
 	Best  float64       `json:"best"`
 	Items []ItemUpgrade `json:"items"` // Best first.

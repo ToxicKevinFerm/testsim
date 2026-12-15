@@ -88,12 +88,13 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 | `InstallAddon` | | `Status` |
 | `Characters` | | `CharacterSummary[]` |
 | `Character` | `key string` | `Character` |
-| `Fights` | `key string` | `FightGroup[]`: the dungeons near the character's level, then Practice |
+| `Fights` | `key string` | `FightGroup[]`: Practice, then the raids and dungeons near the character's level |
 | `SetPlaystyle` | `key string, group int, playstyle string` | `Character` |
 | `QuickSim` | `key string, group int, fightId string` | `QuickSimResult` |
 | `ComparePlaystyles` | `key string, group int, fightId string` | `Playstyle[]` with `dps` filled |
-| `Instances` | `key string` | `Instance[]` |
-| `UpgradeFinder` | `key string, group int, fightId string, zoneIds int32[]` | `UpgradeResult` |
+| `Instances` | `key string` | `Instance[]`: the raids first, then dungeons |
+| `Sources` | `key string` | `Source[]`: crafted, PvP, reputation, vendor and quest gear, with how many items each |
+| `UpgradeFinder` | `key string, group int, fightId string, zoneIds int32[], sources string[]` | `UpgradeResult` |
 | `BestInBags` | `key string, group int, fightId string, excludeItemIds int32[]` | `BagsResult` |
 | `SendSetToGame` | `key string, name string, swaps Swap[]` | `Status` (writes the inbox) |
 

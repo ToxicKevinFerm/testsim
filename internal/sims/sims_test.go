@@ -106,11 +106,11 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 	var zones []int32
 	for _, inst := range cat.Near(60) {
 		t.Logf("instance %s (%d) lvl %d-%d, %d bosses", inst.Name, inst.ZoneID, inst.MinLevel, inst.MaxLevel, len(inst.Bosses))
-		if inst.ZoneID == 16667 || inst.ZoneID == 16554 {
+		if inst.ZoneID == 16871 {
 			zones = append(zones, inst.ZoneID)
 		}
 	}
-	up, err := UpgradeFinder(s, g.Spec, e, cat, f, zones)
+	up, err := UpgradeFinder(s, g.Spec, e, cat, f, zones, []string{"crafted"})
 	if err != nil {
 		t.Fatal(err)
 	}

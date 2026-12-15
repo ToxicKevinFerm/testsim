@@ -5,7 +5,7 @@ export type Job<T> = { running: boolean; result: T | null; fightId: string }
 // What one spec group's tools hold, kept above the tabs so a result survives a tab switch.
 export interface Tools {
   quick: Job<QuickSimResult>
-  upgrades: Job<UpgradeResult> & { zones: number[] | null }
+  upgrades: Job<UpgradeResult> & { zones: number[] | null; sources: string[] }
   bags: Job<BagsResult> & { exclude: number[] }
   compare: { running: boolean }
 }
@@ -36,7 +36,7 @@ export function emptyTools(groups: FightGroup[]): Tools {
   const practice = practiceFight(groups)
   return {
     quick: { running: false, result: null, fightId: practice },
-    upgrades: { running: false, result: null, fightId: practice, zones: null },
+    upgrades: { running: false, result: null, fightId: practice, zones: null, sources: ['crafted'] },
     bags: { running: false, result: null, fightId: allFights(groups)[0]?.id ?? '', exclude: [] },
     compare: { running: false },
   }

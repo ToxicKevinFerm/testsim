@@ -103,38 +103,45 @@ func enchantStillFits(oldID int32, it *proto.UIItem) bool {
 
 // Sims every item the bosses of the zones drop that the character can wear, one slot at a time, and groups the gains
 // by boss.
-func UpgradeFinder(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Export, cat *Catalog, f api.Fight, zoneIDs []int32) (*api.UpgradeResult, error) {
+func UpgradeFinder(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Export, cat *Catalog, f api.Fight, zoneIDs []int32, sources []string) (*api.UpgradeResult, error) {
 	start := time.Now()
 	db := gamedb.Get()
 	base := s.GetPlayer().GetEquipment()
 	type bossRef struct {
 		boss *Boss
-		inst *Instance
+		zone string
 	}
 	var bosses []bossRef
-	lanesByItem := map[int32][]int{}
-	var lanes []lane
 	for _, z := range zoneIDs {
-		inst := cat.Instance(z)
-		if inst == nil {
-			continue
-		}
-		for _, b := range inst.Bosses {
-			bosses = append(bosses, bossRef{b, inst})
-			for _, it := range b.Loot {
-				if _, done := lanesByItem[it.Id]; done || !CanWear(e, it) {
-					continue
-				}
-				lanesByItem[it.Id] = nil
-				for _, l := range lanesFor(it, base, spec) {
-					lanesByItem[it.Id] = append(lanesByItem[it.Id], len(lanes))
-					lanes = append(lanes, l)
-				}
+		if inst := cat.Instance(z); inst != nil {
+			for _, b := range inst.Bosses {
+				bosses = append(bosses, bossRef{b, inst.Name})
 			}
 		}
 	}
+	kinds := map[string]bool{}
+	for _, k := range sources {
+		kinds[k] = true
+	}
+	for _, b := range sourceBosses(e, kinds) {
+		bosses = append(bosses, bossRef{b, b.Fight.Group})
+	}
 	if len(bosses) == 0 {
-		return nil, fmt.Errorf("pick at least one dungeon")
+		return nil, fmt.Errorf("pick at least one raid, dungeon or other source")
+	}
+	lanesByItem := map[int32][]int{}
+	var lanes []lane
+	for _, br := range bosses {
+		for _, it := range br.boss.Loot {
+			if _, done := lanesByItem[it.Id]; done || !CanWear(e, it) {
+				continue
+			}
+			lanesByItem[it.Id] = nil
+			for _, l := range lanesFor(it, base, spec) {
+				lanesByItem[it.Id] = append(lanesByItem[it.Id], len(lanes))
+				lanes = append(lanes, l)
+			}
+		}
 	}
 
 	type laneResult struct{ dps, err float64 }
@@ -190,7 +197,11 @@ func UpgradeFinder(s *proto.IndividualSimSettings, spec proto.Spec, e *character
 	}
 	out := &api.UpgradeResult{BaseDPS: baseDPS, Checked: int32(len(best))}
 	for _, br := range bosses {
-		bu := api.BossUpgrades{NpcID: br.boss.NpcID, Name: br.boss.Name, Zone: br.inst.Name, Icon: br.boss.Fight.Icon}
+		icon := br.boss.Fight.Icon
+		if icon == "" && len(br.boss.Loot) > 0 {
+			icon = db.ItemRef(br.boss.Loot[0].Id).Icon
+		}
+		bu := api.BossUpgrades{NpcID: br.boss.NpcID, Name: br.boss.Name, Zone: br.zone, Icon: icon}
 		for _, it := range br.boss.Loot {
 			if up, ok := best[it.Id]; ok {
 				bu.Items = append(bu.Items, up)

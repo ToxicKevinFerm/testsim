@@ -222,7 +222,7 @@ function specOf(key: string, group: number): Spec {
 // ----- fights -----
 
 const fight = (id: string, name: string, icon: string, group: string, level: number, mobType: string, targets: number, duration: number, estimated = false): Fight => ({
-  id, name, icon, group, level, mobType, targets, duration, estimated,
+  id, name, icon, group, level, mobType, targets, duration, estimated, adds: '', raidSize: 0, kills: 0,
 })
 const FIGHTS: FightGroup[] = [
   { name: "The Shaper's Terrace", icon: 'ability_hunter_pet_tallstrider', fights: [
@@ -250,13 +250,13 @@ const allFights = () => FIGHTS.flatMap((g) => g.fights ?? [])
 const fightById = (id: string) => allFights().find((f) => f.id === id) ?? allFights()[0]
 
 const INSTANCES: Instance[] = [
-  { zoneId: 9001, name: "The Shaper's Terrace", icon: 'ability_hunter_pet_tallstrider', bosses: 10, minLevel: 58, maxLevel: 60 },
-  { zoneId: 9002, name: 'Blackmaw Hold', icon: 'ability_hunter_pet_boar', bosses: 7, minLevel: 56, maxLevel: 60 },
-  { zoneId: 229, name: 'Blackrock Spire', icon: 'inv_misc_head_dragon_black', bosses: 26, minLevel: 55, maxLevel: 60 },
-  { zoneId: 289, name: 'Scholomance', icon: 'spell_shadow_summonimp', bosses: 15, minLevel: 55, maxLevel: 60 },
-  { zoneId: 329, name: 'Stratholme', icon: 'spell_shadow_twilight', bosses: 20, minLevel: 55, maxLevel: 60 },
-  { zoneId: 109, name: 'Sunken Temple', icon: 'inv_misc_head_dragon_01', bosses: 12, minLevel: 45, maxLevel: 53 },
-  { zoneId: 349, name: 'Maraudon', icon: 'spell_nature_stranglevines', bosses: 9, minLevel: 41, maxLevel: 51 },
+  { zoneId: 9001, name: "The Shaper's Terrace", icon: 'ability_hunter_pet_tallstrider', bosses: 10, minLevel: 58, maxLevel: 60, raid: false },
+  { zoneId: 9002, name: 'Blackmaw Hold', icon: 'ability_hunter_pet_boar', bosses: 7, minLevel: 56, maxLevel: 60, raid: false },
+  { zoneId: 229, name: 'Blackrock Spire', icon: 'inv_misc_head_dragon_black', bosses: 26, minLevel: 55, maxLevel: 60, raid: false },
+  { zoneId: 289, name: 'Scholomance', icon: 'spell_shadow_summonimp', bosses: 15, minLevel: 55, maxLevel: 60, raid: false },
+  { zoneId: 329, name: 'Stratholme', icon: 'spell_shadow_twilight', bosses: 20, minLevel: 55, maxLevel: 60, raid: false },
+  { zoneId: 109, name: 'Sunken Temple', icon: 'inv_misc_head_dragon_01', bosses: 12, minLevel: 45, maxLevel: 53, raid: false },
+  { zoneId: 349, name: 'Maraudon', icon: 'spell_nature_stranglevines', bosses: 9, minLevel: 41, maxLevel: 51, raid: false },
 ]
 
 const up = (it: ItemRef, slot: string, dps: number) => ({ item: it, slot, dps, stdev: 0.9 })
@@ -324,6 +324,11 @@ const methods: Record<string, (...a: never[]) => unknown> = {
   Character: (key: string) => find(key),
   Fights: () => FIGHTS,
   Instances: () => INSTANCES,
+  Sources: () => [
+    { id: 'crafted', name: 'Crafted', items: 64 },
+    { id: 'pvp', name: 'PvP', items: 41 },
+    { id: 'rep', name: 'Reputation', items: 23 },
+  ],
   SetPlaystyle: (key: string, group: number, id: string) => {
     const c = find(key)
     const s = specOf(key, group)

@@ -90,6 +90,13 @@ func NewCatalog(journalDir string) *Catalog {
 	for _, f := range practice {
 		c.fights[f.ID] = f
 	}
+	raids := readRaids()
+	for _, r := range raids {
+		delete(byZone, r.ZoneID)
+		for _, b := range r.Bosses {
+			c.fights[b.Fight.ID] = b.Fight
+		}
+	}
 	for _, inst := range byZone {
 		// A boss drops at least two items, or one the others in the dungeon do not: trash and rares with a single
 		// shared drop are left out.
@@ -139,6 +146,8 @@ func NewCatalog(journalDir string) *Catalog {
 		}
 		return c.Instances[i].Name < c.Instances[j].Name
 	})
+	// Raids first: they are where a level 60 character's upgrades are.
+	c.Instances = append(raids, c.Instances...)
 	return c
 }
 
@@ -165,7 +174,7 @@ func (c *Catalog) Fight(id string) (api.Fight, bool) {
 	return f, ok
 }
 
-// The fights for a character: the dungeons whose loot suits its level, then practice.
+// The fights for a character: practice, then the raids and dungeons whose loot suits its level.
 func (c *Catalog) Groups(level int32) []api.FightGroup {
 	out := []api.FightGroup{{Name: "Practice", Icon: practice[0].Icon, Fights: practice}}
 	for _, inst := range c.Near(level) {

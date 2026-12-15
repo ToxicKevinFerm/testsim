@@ -141,6 +141,9 @@ export interface Fight {
   targets: number
   duration: number
   estimated: boolean
+  adds: string
+  raidSize: number
+  kills: number
 }
 
 export interface FightGroup {
@@ -177,6 +180,13 @@ export interface Instance {
   bosses: number
   minLevel: number
   maxLevel: number
+  raid: boolean
+}
+
+export interface Source {
+  id: string
+  name: string
+  items: number
 }
 
 export interface ItemUpgrade {

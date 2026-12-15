@@ -18,7 +18,11 @@ type DB struct {
 	ItemIcons  map[int32]*proto.IconData
 	Zones      map[int32]*proto.UIZone
 	NPCs       map[int32]*proto.UINPC
+	Factions   map[int32]string
 	DropsByNPC map[int32][]*proto.UIItem // The items each NPC drops, in database order.
+	// The items a zone drops from no NPC, by zone and the name the source gives, such as "16597/Council of Thorns" or
+	// "16597/Trash".
+	DropsByName map[string][]*proto.UIItem
 }
 
 var (
@@ -41,13 +45,18 @@ func build(ui *proto.UIDatabase) *DB {
 		ItemIcons:  map[int32]*proto.IconData{},
 		Zones:      map[int32]*proto.UIZone{},
 		NPCs:       map[int32]*proto.UINPC{},
+		Factions:   map[int32]string{},
 		DropsByNPC: map[int32][]*proto.UIItem{},
+		DropsByName: map[string][]*proto.UIItem{},
 	}
 	for _, it := range ui.Items {
 		d.Items[it.Id] = it
 		for _, s := range it.Sources {
 			if drop := s.GetDrop(); drop != nil && drop.NpcId != 0 {
 				d.DropsByNPC[drop.NpcId] = append(d.DropsByNPC[drop.NpcId], it)
+			} else if drop != nil && drop.OtherName != "" {
+				key := itoa(drop.ZoneId) + "/" + drop.OtherName
+				d.DropsByName[key] = append(d.DropsByName[key], it)
 			}
 		}
 	}
@@ -69,6 +78,9 @@ func build(ui *proto.UIDatabase) *DB {
 	}
 	for _, z := range ui.Zones {
 		d.Zones[z.Id] = z
+	}
+	for _, f := range ui.Factions {
+		d.Factions[f.Id] = f.Name
 	}
 	for _, n := range ui.Npcs {
 		d.NPCs[n.Id] = n

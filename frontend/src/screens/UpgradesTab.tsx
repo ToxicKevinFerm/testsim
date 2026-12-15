@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import type { Instance, ItemUpgrade } from '../api/types'
+import type { Instance, ItemUpgrade, Source } from '../api/types'
 import { fmt, fmt1, quality, signed1 } from '../lib/format'
 import { Icon } from '../ui/Icon'
 import { Progress } from '../ui/Progress'
@@ -8,13 +9,25 @@ import { tipProps } from '../ui/Tooltip'
 import { fightById, type PaneCtx } from './ctx'
 import { FightSelect } from './FightSelect'
 
-// Ticked by default: the instances whose loot fits the character's level, up to five levels past it.
+// Ticked by default: the raids, or without any for the character's level the dungeons whose loot fits it, up to five
+// levels past it.
 const fits = (level: number, i: Instance) => level >= i.minLevel && level <= i.maxLevel + 5
+function defaultZones(level: number, all: Instance[]): number[] {
+  const raids = all.filter((i) => i.raid && fits(level, i))
+  return (raids.length > 0 ? raids : all.filter((i) => fits(level, i))).map((i) => i.zoneId)
+}
 
 export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
   const { char, spec, fights, instances } = ctx
   const job = ctx.tools.upgrades
-  const zones = new Set(job.zones ?? (instances ?? []).filter((i) => fits(char.level, i)).map((i) => i.zoneId))
+  const zones = new Set(job.zones ?? defaultZones(char.level, instances ?? []))
+  const picked = new Set(job.sources)
+  const [sources, setSources] = useState<Source[] | null>(null)
+  useEffect(() => {
+    api.Sources(char.key).then((s) => setSources(s ?? []), () => setSources([]))
+  }, [char.key])
+  const raids = (instances ?? []).filter((i) => i.raid)
+  const dungeons = (instances ?? []).filter((i) => !i.raid)
   const fight = fightById(fights, job.fightId)
   const result = job.result
 
@@ -24,37 +37,56 @@ export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
     else next.delete(id)
     ctx.patch('upgrades', { zones: [...next] })
   }
+  const pick = (id: string, on: boolean) => {
+    const next = new Set(picked)
+    if (on) next.add(id)
+    else next.delete(id)
+    ctx.patch('upgrades', { sources: [...next] })
+  }
   const find = async () => {
     const ids = [...zones]
-    const r = await ctx.run('upgrades', job.fightId, () => api.UpgradeFinder(char.key, spec.group, job.fightId, ids))
-    if (r) toast(`Simmed ${fmt(r.checked)} items from ${ids.length} ${ids.length === 1 ? 'place' : 'places'} in ${fmt1(r.seconds)} s.`)
+    const kinds = [...picked]
+    const r = await ctx.run('upgrades', job.fightId, () => api.UpgradeFinder(char.key, spec.group, job.fightId, ids, kinds))
+    if (r) toast(`Simmed ${fmt(r.checked)} items in ${fmt1(r.seconds)} s.`)
   }
+  const place = (i: Instance) => (
+    <label className="inst" key={i.zoneId}>
+      <input type="checkbox" checked={zones.has(i.zoneId)} onChange={(e) => toggle(i.zoneId, e.target.checked)} />
+      {i.name}
+      <span className="c">{i.bosses} {i.bosses === 1 ? 'boss' : 'bosses'}</span>
+    </label>
+  )
 
   return (
     <div className="two">
       <div className="pane">
         <h2 style={{ marginBottom: 10 }}>Look in</h2>
         {!instances && <Progress on />}
-        {(instances ?? []).map((i) => (
-          <label className="inst" key={i.zoneId}>
-            <input type="checkbox" checked={zones.has(i.zoneId)} onChange={(e) => toggle(i.zoneId, e.target.checked)} />
-            {i.name}
-            <span className="c">{i.bosses} {i.bosses === 1 ? 'boss' : 'bosses'}</span>
+        {raids.length > 0 && <div className="group-h">Raids</div>}
+        {raids.map(place)}
+        {dungeons.length > 0 && <div className="group-h">Dungeons</div>}
+        {dungeons.map(place)}
+        {instances && instances.length === 0 && <div className="muted small">No raids or dungeons near this character's level.</div>}
+        {(sources ?? []).some((s) => s.items > 0) && <div className="group-h">Also look at</div>}
+        {(sources ?? []).filter((s) => s.items > 0).map((s) => (
+          <label className="inst" key={s.id}>
+            <input type="checkbox" checked={picked.has(s.id)} onChange={(e) => pick(s.id, e.target.checked)} />
+            {s.name}
+            <span className="c">{fmt(s.items)} items</span>
           </label>
         ))}
-        {instances && instances.length === 0 && <div className="muted small">No dungeons near this character's level.</div>}
         <label className="field" style={{ marginTop: 12 }}>
           Fight
           <FightSelect groups={fights} value={job.fightId} onChange={(id) => ctx.patch('upgrades', { fightId: id })} />
         </label>
-        <button className="btn gold" type="button" style={{ width: '100%', marginTop: 12 }} disabled={job.running || zones.size === 0} onClick={find}>
+        <button className="btn gold" type="button" style={{ width: '100%', marginTop: 12 }} disabled={job.running || (zones.size === 0 && picked.size === 0)} onClick={find}>
           {job.running ? 'Finding upgrades…' : 'Find upgrades'}
         </button>
         <Progress on={job.running} />
       </div>
       <div className="pane">
         <div className="row-h">
-          <h2>Bosses worth killing</h2>
+          <h2>Where your upgrades are</h2>
           <span className="muted small">Each item simmed in your gear{fight ? ` · ${fight.name}` : ''}</span>
         </div>
         {!result ? (

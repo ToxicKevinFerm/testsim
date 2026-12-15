@@ -452,7 +452,16 @@ func (a *App) ComparePlaystyles(key string, group int32, fightID string) ([]api.
 	return out, err
 }
 
-func (a *App) UpgradeFinder(key string, group int32, fightID string, zoneIDs []int32) (*api.UpgradeResult, error) {
+// The kinds of gear from outside raids and dungeons, with how many items of each the character could wear.
+func (a *App) Sources(key string) ([]api.Source, error) {
+	e, err := a.export(key)
+	if err != nil {
+		return nil, err
+	}
+	return sims.Sources(e), nil
+}
+
+func (a *App) UpgradeFinder(key string, group int32, fightID string, zoneIDs []int32, sources []string) (*api.UpgradeResult, error) {
 	e, g, _, s, f, err := a.prepare(key, group, fightID)
 	if err != nil {
 		return nil, err
@@ -460,7 +469,7 @@ func (a *App) UpgradeFinder(key string, group int32, fightID string, zoneIDs []i
 	var res *api.UpgradeResult
 	err = a.simming("Upgrade Finder for "+e.Name, func() error {
 		var err error
-		res, err = sims.UpgradeFinder(s, g.Spec, e, a.cat(), f, zoneIDs)
+		res, err = sims.UpgradeFinder(s, g.Spec, e, a.cat(), f, zoneIDs, sources)
 		return err
 	})
 	if err != nil {

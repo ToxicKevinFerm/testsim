@@ -94,9 +94,10 @@ function FightInfo({ f }: { f: Fight }) {
       {f.mobType && f.mobType !== 'Unknown' && <span>{f.mobType}</span>}
       {f.level > 0 && <span>Level {f.level}</span>}
       <span>{targetsText(f)}</span>
-      <span>About {mmss(f.duration)}</span>
-      {f.estimated && <span className="est">Level, type or length estimated</span>}
-      <span style={{ marginLeft: 'auto' }}>Your rotation, buffs and consumables come from your export</span>
+      {f.raidSize > 0 && <span>{f.raidSize}-player</span>}
+      <span>About {mmss(f.duration)}{f.kills > 0 ? ` (median of ${fmt(f.kills)} logged kills)` : ''}</span>
+      {f.adds && <span>Adds not simmed: {f.adds}</span>}
+      {f.estimated && <span className="est">{f.kills > 0 ? 'Creature type estimated' : 'Level, type or length estimated'}</span>}
     </div>
   )
 }
