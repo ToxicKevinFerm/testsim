@@ -102,19 +102,30 @@ function ns.ResultsSummary()
 	end
 end
 
-local announced = false
-ns.On("PLAYER_ENTERING_WORLD", function()
-	if announced then
-		return
+-- A set name the Equipment Manager takes: "WS " and the fight, at most 16 characters, cut on a whole UTF-8 character.
+local function setName(set)
+	local name = set.name or "WoWSims"
+	name = name:gsub("^WoWSims%s*·%s*", "WS ")
+	while #name > 16 do
+		name = name:gsub("[%z\1-\127\194-\244][\128-\191]*$", "")
 	end
-	announced = true
-	local mine, box = results()
-	if hasSets(mine) and box.id ~= entry().inboxApplied then
-		ns.Print("a gear set for %s is ready. /wsl equip", mine.fight or mine.sets[1].name or "you")
-	end
-end)
+	return name
+end
 
-function ns.EquipSet(n)
+local function setSlots(set)
+	local slots = {}
+	for slot = 1, 19 do
+		local id = tonumber(set.items[slot])
+		if id then
+			slots[slot] = id
+		end
+	end
+	return slots
+end
+
+-- Puts set n on and saves it as an Equipment Manager set, which shows in the character pane's Equipment tab. The game
+-- can only save what is worn, so the items go on first; the set is saved once every slot holds its item.
+function ns.CreateSet(n)
 	local mine, box = results()
 	if not hasSets(mine) then
 		ns.Print("no gear set from WoWSims Desktop for this character.")
@@ -129,25 +140,86 @@ function ns.EquipSet(n)
 		ns.Print("can't change gear in combat.")
 		return
 	end
+	if C_EquipmentSet.CanUseEquipmentSets and not C_EquipmentSet.CanUseEquipmentSets() then
+		ns.Print("this character can't use equipment sets yet.")
+		return
+	end
 
 	local equip = (C_Item and C_Item.EquipItemByName) or EquipItemByName
-	local changed, missing = 0, {}
+	local slots, missing = setSlots(set), {}
 	-- Slots in order, so the main hand goes on before the off hand and a two-hander's swap comes first.
 	for slot = 1, 19 do
-		local id = tonumber(set.items[slot])
+		local id = slots[slot]
 		if id and GetInventoryItemID("player", slot) ~= id then
 			if C_Item.GetItemCount(id) > 0 then
 				equip(id, slot)
-				changed = changed + 1
 			else
 				table.insert(missing, SLOT_NAMES[slot])
+				slots[slot] = nil
 			end
 		end
 	end
-
-	entry().inboxApplied = box.id or ""
-	ns.Print("%s: %d item(s) put on.", set.name or ("set " .. n), changed)
 	if #missing > 0 then
-		ns.Print("not in your bags: %s.", table.concat(missing, ", "))
+		ns.Print("not in your bags, so left out: %s.", table.concat(missing, ", "))
 	end
+
+	local name, tries = setName(set), 0
+	local function save()
+		tries = tries + 1
+		for slot, id in pairs(slots) do
+			if GetInventoryItemID("player", slot) ~= id then
+				if tries < 20 then
+					C_Timer.After(0.25, save)
+				else
+					ns.Print("%s did not go on; the set was not saved.", SLOT_NAMES[slot])
+				end
+				return
+			end
+		end
+		local icon
+		for _, slot in ipairs({ 16, 18, 1, 5, 13 }) do
+			if slots[slot] and C_Item.GetItemIconByID then
+				icon = C_Item.GetItemIconByID(slots[slot])
+				break
+			end
+		end
+		C_EquipmentSet.ClearIgnoredSlotsForSave()
+		C_EquipmentSet.IgnoreSlotForSave(4) -- shirt
+		C_EquipmentSet.IgnoreSlotForSave(19) -- tabard
+		local id = C_EquipmentSet.GetEquipmentSetID(name)
+		if id then
+			C_EquipmentSet.SaveEquipmentSet(id, icon)
+		else
+			C_EquipmentSet.CreateEquipmentSet(name, icon)
+		end
+		entry().inboxApplied = box.id or ""
+		ns.Print("saved the equipment set \"%s\" and put it on.", name)
+	end
+	save()
 end
+
+StaticPopupDialogs.WOWSIMSLINK_SET = {
+	text = "WoWSims: a gear set for %s is ready.",
+	button1 = "Create set",
+	button2 = "Later",
+	OnAccept = function()
+		ns.CreateSet(1)
+	end,
+	timeout = 0,
+	whileDead = false,
+	hideOnEscape = true,
+}
+
+local announced = false
+ns.On("PLAYER_ENTERING_WORLD", function()
+	if announced then
+		return
+	end
+	announced = true
+	local mine, box = results()
+	if hasSets(mine) and box.id ~= entry().inboxApplied then
+		if not ns.InCombat() then
+			StaticPopup_Show("WOWSIMSLINK_SET", mine.fight or mine.sets[1].name or "you")
+		end
+	end
+end)

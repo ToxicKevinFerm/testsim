@@ -187,6 +187,37 @@ C_Item = {
 local equipCalls = {}
 C_Item.EquipItemByName = function(id, slot)
 	table.insert(equipCalls, { id = id, slot = slot })
+	equipped[slot] = { id = id }
+end
+C_Item.GetItemIconByID = function(id)
+	return 1000000 + id
+end
+local savedSets = {}
+C_EquipmentSet = {
+	CanUseEquipmentSets = function()
+		return true
+	end,
+	ClearIgnoredSlotsForSave = function() end,
+	IgnoreSlotForSave = function() end,
+	GetEquipmentSetID = function(name)
+		for i, set in ipairs(savedSets) do
+			if set.name == name then
+				return i
+			end
+		end
+	end,
+	CreateEquipmentSet = function(name, icon)
+		table.insert(savedSets, { name = name, icon = icon, items = {} })
+	end,
+	SaveEquipmentSet = function(id, icon)
+		savedSets[id].icon = icon
+		savedSets[id].resaved = true
+	end,
+}
+StaticPopupDialogs = {}
+local popups = {}
+function StaticPopup_Show(name, text)
+	table.insert(popups, { name = name, text = text })
 end
 C_Container = {
 	GetContainerNumSlots = function(bag)
@@ -310,7 +341,8 @@ fire("PLAYER_LOGIN")
 check(type(WoWSimsLinkDB) == "table" and WoWSimsLinkDB.format == 1, "DB created with format 1")
 check(#createdButtons == 1 and createdButtons[1].parent == PaperDollFrame, "sync button on PaperDollFrame")
 fire("PLAYER_ENTERING_WORLD", true, false)
-check(chatHas("a gear set for Thunderhoof is ready. /wsl equip"), "gear set announced")
+check(#popups == 1 and popups[1].name == "WOWSIMSLINK_SET" and popups[1].text == "Thunderhoof", "gear set popup shown")
+check(type(StaticPopupDialogs.WOWSIMSLINK_SET.OnAccept) == "function", "the popup's Create set button is wired")
 
 -- First rebuild: the head piece's link and config 102 are not loaded, so no entry is written yet.
 timers[1]()
@@ -379,26 +411,30 @@ check(#lines == 0, "no line for an item without an upgrade")
 tooltipCall(tooltip, setmetatable({}, { __index = function() error("secret") end }))
 check(#lines == 0, "a tooltip whose data raises is skipped")
 
--- /wsl equip
+-- /wsl set: put the set on, then save it as an equipment set
 inCombat = true
-SlashCmdList.WOWSIMSLINK("equip")
+SlashCmdList.WOWSIMSLINK("set")
 check(#equipCalls == 0 and chatHas("in combat"), "refused in combat")
 inCombat = false
-SlashCmdList.WOWSIMSLINK("equip 2")
+SlashCmdList.WOWSIMSLINK("set 2")
 check(#equipCalls == 0 and chatHas("there is no set 2"), "set 2 does not exist")
-SlashCmdList.WOWSIMSLINK("equip")
+SlashCmdList.WOWSIMSLINK("set")
 local bySlot = {}
 for _, c in ipairs(equipCalls) do
 	bySlot[c.slot] = c.id
 end
 check(bySlot[14] == 22321 and bySlot[18] == 19107, "trinket and ranged put on into their slots")
-check(bySlot[5] == nil and chatHas("not in your bags: Chest"), "missing item reported")
+check(bySlot[5] == nil and chatHas("not in your bags, so left out: Chest"), "missing item reported")
+check(#savedSets == 1 and savedSets[1].name == "WS Thunderhoof" and savedSets[1].icon == 1000000 + 19107, "saved as the equipment set WS Thunderhoof with the ranged weapon's icon")
+check(chatHas('saved the equipment set "WS Thunderhoof"'), "the save is reported")
+SlashCmdList.WOWSIMSLINK("set")
+check(#savedSets == 1 and savedSets[1].resaved, "a second save updates the set of the same name")
 check(WoWSimsLinkDB.characters[key].inboxApplied == "20261215T211405", "inboxApplied stored")
 SlashCmdList.WOWSIMSLINK("sync")
 check(reloads == 1, "/wsl sync reloads")
 chat = {}
 SlashCmdList.WOWSIMSLINK("")
-check(chatHas("/wsl equip") and chatHas("not been exported yet"), "/wsl help")
+check(chatHas("/wsl set") and chatHas("not been exported yet"), "/wsl help")
 
 -- Logout writes once more, without a timer; inboxApplied survives a rebuild.
 now = now + 5
@@ -414,7 +450,7 @@ loadAddon()
 WoWSimsLinkInbox = { id = "20261215T211405", characters = { [key] = { sets = { { name = "x", items = {} } } } } }
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", false, true)
-check(not chatHas("is ready"), "an applied inbox is not announced again")
+check(#popups == 1, "an applied inbox is not announced again")
 SlashCmdList.WOWSIMSLINK("")
 check(chatHas("last export of this character"), "/wsl shows the last export")
 

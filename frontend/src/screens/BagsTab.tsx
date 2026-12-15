@@ -134,7 +134,7 @@ function Result({ ctx, sets, fight }: { ctx: PaneCtx; sets: BagSet[]; fight: Fig
     setSending(true)
     try {
       ctx.onStatus(await api.SendSetToGame(ctx.char.key, `WoWSims · ${fight.name}`, swaps))
-      toast('Set saved. /reload in game and the addon puts it on.')
+      toast('Sent to the game. /reload, then press Create set to save it as an equipment set.')
     } catch (e) {
       toastError(errorText(e))
     } finally {
@@ -165,7 +165,7 @@ function Result({ ctx, sets, fight }: { ctx: PaneCtx; sets: BagSet[]; fight: Fig
             </div>
           ))}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button className="btn gold" type="button" onClick={equip} disabled={sending}>{sending ? 'Saving…' : 'Equip in game'}</button>
+            <button className="btn gold" type="button" onClick={equip} disabled={sending}>{sending ? 'Sending…' : 'Make a set in game'}</button>
           </div>
         </>
       )}

@@ -65,7 +65,7 @@ WoWSimsLinkInbox = {
 			["upgrades"] = {                     -- item id -> the tooltip line
 				[280020] = { ["dps"] = 31.2, ["source"] = "Thunderhoof" },
 			},
-			["sets"] = {                         -- gear sets to put on, newest first
+			["sets"] = {                         -- gear sets, newest first: the addon offers to put the first on and save it as an equipment set
 				{ ["name"] = "WoWSims · Thunderhoof", ["items"] = { [18] = 19107, [14] = 22321 } },  -- inventory slot -> item id
 			},
 		},

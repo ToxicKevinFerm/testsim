@@ -87,7 +87,7 @@ end
 local function help()
 	ns.Print("v%s", ns.VERSION)
 	print("  /wsl sync - reload the UI so WoWSims Desktop sees this character now")
-	print("  /wsl equip [n] - put on gear set n from WoWSims Desktop (default 1)")
+	print("  /wsl set [n] - put on gear set n from WoWSims Desktop and save it as an equipment set (default 1)")
 	if ns.savedUpdated then
 		ns.Print("last export of this character: %s", date("%Y-%m-%d %H:%M", ns.savedUpdated))
 	else
@@ -103,8 +103,8 @@ SlashCmdList.WOWSIMSLINK = function(msg)
 	local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
 	if cmd == "sync" then
 		ns.Sync()
-	elseif cmd == "equip" then
-		ns.EquipSet(tonumber(arg) or 1)
+	elseif cmd == "set" or cmd == "equip" then
+		ns.CreateSet(tonumber(arg) or 1)
 	else
 		help()
 	end
