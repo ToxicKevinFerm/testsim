@@ -51,12 +51,12 @@ jobs:
           - os: windows
             runner: ubuntu-24.04 # The Windows app needs no cgo, so Linux builds it.
           - os: macos
-            runner: macos-14
+            runner: macos-15
           - os: linux
             runner: ubuntu-24.04
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: true
           ref: ${{ needs.version.outputs.ref }}
