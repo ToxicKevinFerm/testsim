@@ -187,11 +187,16 @@ func (c *Catalog) Groups(level int32) []api.FightGroup {
 	return out
 }
 
-// The instances whose loot a character of the level can wear and might still want.
+// The instances whose loot a character of the level can wear and might still want: the raids at level 60, the
+// dungeons around its level before that.
 func (c *Catalog) Near(level int32) []*Instance {
 	var out []*Instance
 	for _, inst := range c.Instances {
-		if inst.MaxLevel <= level && inst.MaxLevel >= level-12 {
+		if level >= 60 {
+			if inst.Raid {
+				out = append(out, inst)
+			}
+		} else if !inst.Raid && inst.MaxLevel <= level && inst.MaxLevel >= level-12 {
 			out = append(out, inst)
 		}
 	}

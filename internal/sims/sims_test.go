@@ -114,6 +114,9 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 	var zones []int32
 	for _, inst := range cat.Near(60) {
 		t.Logf("instance %s (%d) lvl %d-%d, %d bosses", inst.Name, inst.ZoneID, inst.MinLevel, inst.MaxLevel, len(inst.Bosses))
+		if !inst.Raid {
+			t.Errorf("%s is listed at level 60; only raids are", inst.Name)
+		}
 		if inst.ZoneID == 16871 {
 			zones = append(zones, inst.ZoneID)
 		}
@@ -141,6 +144,14 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 
 func TestRaidEncounters(t *testing.T) {
 	cat := NewCatalog("")
+	for _, inst := range cat.Near(37) {
+		if inst.Raid {
+			t.Errorf("%s is listed at level 37", inst.Name)
+		}
+	}
+	if len(cat.Near(37)) == 0 {
+		t.Error("no dungeons at level 37")
+	}
 	f, ok := cat.Fight("raid/3339")
 	if !ok {
 		t.Fatal("no Time-Lost Battalion")
