@@ -25,6 +25,9 @@ windows)
   (cd "$OUT" && zip -q "WoWSims-$VERSION-windows-x64.zip" WoWSims.exe)
   ;;
 macos)
+  # The flags `wails build` sets on macOS 11 and newer: Wails's file dialogs use UTType.
+  export CGO_CFLAGS="${CGO_CFLAGS:+$CGO_CFLAGS }-mmacosx-version-min=10.13"
+  export CGO_LDFLAGS="${CGO_LDFLAGS:+$CGO_LDFLAGS }-framework UniformTypeIdentifiers -mmacosx-version-min=10.13"
   for arch in arm64 amd64; do
     CGO_ENABLED=1 GOOS=darwin GOARCH=$arch go build -tags "$TAGS" -ldflags "$LDFLAGS" -o "$OUT/WoWSims-$arch" .
   done
