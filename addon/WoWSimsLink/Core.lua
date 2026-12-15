@@ -14,9 +14,25 @@ function ns.Print(fmt, ...)
 	print(PREFIX .. (select("#", ...) > 0 and fmt:format(...) or fmt))
 end
 
+-- The realm's name. GetRealmName() answers "" on Forever, so the normalized name and the player's full name are
+-- tried too; "" when none answers, and the app reads the realm from the WTF folder instead.
+function ns.Realm()
+	local candidates = {
+		GetRealmName and GetRealmName(),
+		GetNormalizedRealmName and GetNormalizedRealmName(),
+		UnitFullName and select(2, UnitFullName("player")),
+	}
+	for _, realm in ipairs(candidates) do
+		if type(realm) == "string" and realm ~= "" and not (issecretvalue and issecretvalue(realm)) then
+			return realm
+		end
+	end
+	return ""
+end
+
 -- realm .. "/" .. name, the key of this character in both files.
 function ns.Key()
-	return GetRealmName() .. "/" .. UnitName("player")
+	return ns.Realm() .. "/" .. UnitName("player")
 end
 
 function ns.Entry()

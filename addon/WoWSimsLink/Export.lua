@@ -205,7 +205,7 @@ local function write(force)
 	local _, race = UnitRace("player")
 	WoWSimsLinkDB.characters[key] = {
 		name = UnitName("player"),
-		realm = GetRealmName(),
+		realm = ns.Realm(),
 		class = class,
 		race = race,
 		faction = UnitFactionGroup("player"),

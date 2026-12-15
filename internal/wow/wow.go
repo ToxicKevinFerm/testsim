@@ -193,6 +193,9 @@ func (w *Watcher) Poll() {
 		}
 		delete(w.errs, f)
 		for _, e := range list {
+			if e.Realm == "" {
+				e.Realm = realmFromFolders(filepath.Dir(filepath.Dir(f)), e.Name, e.Updated)
+			}
 			old := w.chars[e.Key]
 			if old == nil || old.Updated != e.Updated {
 				changed = append(changed, e)
@@ -265,4 +268,29 @@ func (w *Watcher) Errors() []string {
 		out = append(out, filepath.Base(filepath.Dir(filepath.Dir(f)))+": "+err.Error())
 	}
 	return out
+}
+
+// The realm of a character whose export names none: the game keeps each character's settings in
+// WTF\Account\<account>\<region>\<Name>-<Realm>, and writes that folder's SavedVariables on the same /reload as the
+// export, so the folder written closest to the export is the character's.
+func realmFromFolders(accountDir, name string, updated int64) string {
+	dirs, _ := filepath.Glob(filepath.Join(accountDir, "*", name+"-*"))
+	best, bestGap := "", int64(-1)
+	for _, d := range dirs {
+		st, err := os.Stat(filepath.Join(d, "SavedVariables"))
+		if err != nil {
+			st, err = os.Stat(d)
+		}
+		if err != nil {
+			continue
+		}
+		gap := st.ModTime().Unix() - updated
+		if gap < 0 {
+			gap = -gap
+		}
+		if bestGap < 0 || gap < bestGap {
+			best, bestGap = strings.TrimPrefix(filepath.Base(d), name+"-"), gap
+		}
+	}
+	return best
 }
