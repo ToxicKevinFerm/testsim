@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: WoWSims Link
+## Notes: Exports the character for WoWSims Desktop and shows its results: item upgrades in tooltips and gear sets to put on.
+## Version: 0.1.0
+## SavedVariables: WoWSimsLinkDB
+
+Inbox.lua
+Core.lua
+Export.lua
+Results.lua
+UI.lua

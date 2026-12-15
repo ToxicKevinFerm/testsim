@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "The WoWSims Link addon's offline harness.",
+  "devDependencies": {
+    "fengari": "0.1.4"
+  }
+}

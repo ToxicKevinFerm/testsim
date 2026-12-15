@@ -1,0 +1,1 @@
+WoWSimsLinkInbox = nil

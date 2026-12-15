@@ -1,0 +1,238 @@
+// Package api holds what the app's methods take and return. The frontend reads the same shapes from
+// frontend/src/api/types.ts, which mirrors this file by hand: change both together.
+package api
+
+// Where the app stands with the game: the install it reads, the addon, the last export.
+type Status struct {
+	WowDir              string   `json:"wowDir"`              // The _forever_ folder, such as C:\Program Files (x86)\World of Warcraft\_forever_.
+	Found               bool     `json:"found"`               // Whether WowDir holds a WTF folder.
+	AddonInstalled      bool     `json:"addonInstalled"`      // Whether Interface\AddOns\WoWSimsLink holds the addon.
+	AddonOutdated       bool     `json:"addonOutdated"`       // Installed, but older than the copy the app carries.
+	ExportFiles         []string `json:"exportFiles"`         // The WoWSimsLink.lua files the app watches, one per account.
+	LastExport          int64    `json:"lastExport"`          // Unix seconds of the newest export, 0 for none.
+	LastExportCharacter string   `json:"lastExportCharacter"` // The character that export was from.
+	InboxPending        bool     `json:"inboxPending"`        // The app wrote results the game has not loaded yet (no /reload since).
+	Busy                string   `json:"busy"`                // What the app is simming now, such as "Quick Sim for Vaelstrix"; "" when idle.
+	Version             string   `json:"version"`             // The app's version.
+	SimVersion          string   `json:"simVersion"`          // The wowsims/forever commit the sim is built from.
+}
+
+// An item as the UI shows it. Icon is the game's icon file name, such as inv_weapon_bow_03; the UI builds the URL.
+type ItemRef struct {
+	ID      int32  `json:"id"`
+	Name    string `json:"name"`
+	Icon    string `json:"icon"`
+	Quality int32  `json:"quality"` // 0 poor, 1 common, 2 uncommon, 3 rare, 4 epic, 5 legendary.
+}
+
+type EnchantRef struct {
+	ID   int32  `json:"id"`
+	Name string `json:"name"`
+}
+
+// The best upgrade the last Upgrade Finder run found for a slot.
+type UpgradeHint struct {
+	Item   ItemRef `json:"item"`
+	DPS    float64 `json:"dps"`
+	Source string  `json:"source"` // The boss, such as Thunderhoof.
+}
+
+// One equipment slot.
+type GearSlot struct {
+	Slot    string       `json:"slot"`    // Head, Neck, Shoulder, Back, Chest, Wrist, Hands, Waist, Legs, Feet, Finger 1, Finger 2, Trinket 1, Trinket 2, Main Hand, Off Hand, Ranged.
+	SlotID  int32        `json:"slotId"`  // The sim's ItemSlot number, 0 for Head.
+	Item    *ItemRef     `json:"item"`    // nil when the slot is empty.
+	Enchant *EnchantRef  `json:"enchant"` // nil when the item has none.
+	Suffix  string       `json:"suffix"`  // The random suffix, such as "of the Monkey"; "" for none.
+	Upgrade *UpgradeHint `json:"upgrade"` // nil when no upgrade is known.
+	Unknown bool         `json:"unknown"` // The sim's database does not hold the item, so sims leave it out.
+}
+
+type Talent struct {
+	Name string `json:"name"`
+	Icon string `json:"icon"`
+	Row  int32  `json:"row"` // 0-based.
+	Col  int32  `json:"col"` // 0-based.
+	Rank int32  `json:"rank"`
+	Max  int32  `json:"max"`
+}
+
+type Tree struct {
+	Name    string   `json:"name"`
+	Points  int32    `json:"points"`
+	Talents []Talent `json:"talents"`
+}
+
+// A way to play a spec: one of the spec's preset builds, whose rotation the sims use.
+type Playstyle struct {
+	ID          string  `json:"id"`          // The build's file name without .siml, such as sv_weave; "default" for the spec's defaults.
+	Name        string  `json:"name"`        // Weave, Turret, Melee...
+	Description string  `json:"description"` // One line.
+	Difficulty  int32   `json:"difficulty"`  // 1 easy .. 3 hard.
+	DPS         float64 `json:"dps"`         // With the character's talents and gear; 0 when not simmed yet.
+	Usable      bool    `json:"usable"`      // False when the talents do not fit it.
+	Note        string  `json:"note"`        // Why it is not usable, or "".
+}
+
+// A stat the character pane shows. A capped stat (hit) carries its cap.
+type Stat struct {
+	Name    string  `json:"name"`    // Hit, Crit, Ranged AP, Attack Power, Spell Power, Agility, Strength, Intellect, Mana...
+	Value   string  `json:"value"`   // Formatted, such as "7.0%" or "1,486".
+	Current float64 `json:"current"` // The number behind Value.
+	Cap     float64 `json:"cap"`     // 0 when the stat has no cap.
+	Hint    string  `json:"hint"`    // Such as "1% short"; "" for none.
+}
+
+// One of the character's two talent specs (dual spec).
+type Spec struct {
+	Group        int32       `json:"group"`        // 1 or 2.
+	Active       bool        `json:"active"`       // The one active in game at the last export.
+	Name         string      `json:"name"`         // The tree with the most points: Survival, Retribution...
+	Icon         string      `json:"icon"`         // That tree's icon.
+	SimSpec      string      `json:"simSpec"`      // The sim's spec, such as hunter or retribution_paladin.
+	Supported    bool        `json:"supported"`    // Whether the app can sim this spec yet.
+	Talents      string      `json:"talents"`      // The sim's talent string, such as -00530501114-500230230050221051.
+	Points       []int32     `json:"points"`       // Points per tree.
+	Trees        []Tree      `json:"trees"`        // The class's three trees with this spec's ranks.
+	Playstyle    string      `json:"playstyle"`    // The chosen Playstyle.ID.
+	Playstyles   []Playstyle `json:"playstyles"`   // Empty when the spec is not supported.
+	Stats        []Stat      `json:"stats"`        // The key stats for this spec, in the character's gear, raid buffed.
+	DPS          float64     `json:"dps"`          // The last Quick Sim with the chosen playstyle, 0 for none.
+	Unsupported  string      `json:"unsupported"`  // Why Supported is false, or "".
+}
+
+// A character in the list.
+type CharacterSummary struct {
+	Key      string        `json:"key"` // "Realm/Name".
+	Name     string        `json:"name"`
+	Realm    string        `json:"realm"`
+	Class    string        `json:"class"` // HUNTER, PALADIN... (the game's class token).
+	Race     string        `json:"race"`  // Display name: Orc, Night Elf, Undead...
+	Level    int32         `json:"level"`
+	Faction  string        `json:"faction"` // Alliance or Horde.
+	Guild    string        `json:"guild"`
+	Specs    []SpecSummary `json:"specs"`
+	LastSync int64         `json:"lastSync"` // Unix seconds of its last export.
+	DPS      float64       `json:"dps"`      // The active spec's last Quick Sim, 0 for none.
+	Note     string        `json:"note"`     // One short line, such as "3 upgrades" or "2 missing enchants"; "" for none.
+}
+
+type SpecSummary struct {
+	Group     int32   `json:"group"`
+	Active    bool    `json:"active"`
+	Name      string  `json:"name"`
+	Icon      string  `json:"icon"`
+	Playstyle string  `json:"playstyle"` // The chosen playstyle's name.
+	Points    []int32 `json:"points"`
+}
+
+type BagItem struct {
+	Item  ItemRef `json:"item"`
+	Where string  `json:"where"` // bags or bank.
+	Slot  string  `json:"slot"`  // The slot it goes in, as GearSlot.Slot names it (Finger and Trinket without the number).
+}
+
+// Everything the character pane shows.
+type Character struct {
+	CharacterSummary
+	Spec        []Spec     `json:"specList"` // One per learned spec group, the active one first.
+	Gear        []GearSlot `json:"gear"`
+	Bags        []BagItem  `json:"bags"` // Equippable items in the bags and the bank.
+	BankUpdated int64      `json:"bankUpdated"`
+	Pet         string     `json:"pet"` // The active pet's family, such as Raptor; "" for none.
+	Warnings    []string   `json:"warnings"`
+}
+
+// A fight to sim: a boss or a practice target.
+type Fight struct {
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	Icon      string  `json:"icon"`
+	Group     string  `json:"group"` // The dungeon, or Practice.
+	Level     int32   `json:"level"`
+	MobType   string  `json:"mobType"` // Beast, Dragonkin, Undead...; Unknown when not known.
+	Targets   int32   `json:"targets"`
+	Duration  float64 `json:"duration"` // Seconds.
+	Estimated bool    `json:"estimated"` // The level, type or length is a guess.
+}
+
+type FightGroup struct {
+	Name   string  `json:"name"`
+	Icon   string  `json:"icon"`
+	Fights []Fight `json:"fights"`
+}
+
+type Ability struct {
+	Name  string  `json:"name"`
+	Icon  string  `json:"icon"`
+	DPS   float64 `json:"dps"`
+	Share float64 `json:"share"` // 0..1 of the player's damage, the pet's included.
+	Casts float64 `json:"casts"` // Per fight.
+}
+
+type QuickSimResult struct {
+	DPS        float64   `json:"dps"`
+	Stdev      float64   `json:"stdev"` // Of the mean.
+	Iterations int32     `json:"iterations"`
+	Seconds    float64   `json:"seconds"` // How long the sim took.
+	Fight      Fight     `json:"fight"`
+	Playstyle  string    `json:"playstyle"`
+	Abilities  []Ability `json:"abilities"` // Most damage first; the pet is one row.
+	PetShare   float64   `json:"petShare"`  // 0..1.
+	OOMSeconds float64   `json:"oomSeconds"` // When the player first runs out of mana, 0 when never.
+	Stats      []Stat    `json:"stats"`
+}
+
+// A dungeon or raid the Upgrade Finder can look in.
+type Instance struct {
+	ZoneID   int32  `json:"zoneId"`
+	Name     string `json:"name"`
+	Icon     string `json:"icon"`
+	Bosses   int32  `json:"bosses"`
+	MinLevel int32  `json:"minLevel"` // The lowest required level of its loot.
+	MaxLevel int32  `json:"maxLevel"`
+}
+
+type ItemUpgrade struct {
+	Item  ItemRef `json:"item"`
+	Slot  string  `json:"slot"`
+	DPS   float64 `json:"dps"`   // Over what the character wears; negative for a loss.
+	Stdev float64 `json:"stdev"` // Of that difference.
+}
+
+type BossUpgrades struct {
+	NpcID int32         `json:"npcId"`
+	Name  string        `json:"name"`
+	Zone  string        `json:"zone"`
+	Icon  string        `json:"icon"`
+	Best  float64       `json:"best"`
+	Items []ItemUpgrade `json:"items"` // Best first.
+}
+
+type UpgradeResult struct {
+	BaseDPS float64        `json:"baseDps"`
+	Bosses  []BossUpgrades `json:"bosses"` // Best first; bosses with no upgrade last.
+	Checked int32          `json:"checked"` // Items simmed.
+	Seconds float64        `json:"seconds"`
+}
+
+type Swap struct {
+	Slot string   `json:"slot"`
+	From *ItemRef `json:"from"` // nil when the slot was empty.
+	To   ItemRef  `json:"to"`
+}
+
+type BagSet struct {
+	DPS   float64 `json:"dps"`
+	Delta float64 `json:"delta"`
+	Stdev float64 `json:"stdev"`
+	Tie   bool    `json:"tie"` // Within the error of the best set.
+	Swaps []Swap  `json:"swaps"` // Empty for what the character wears.
+}
+
+type BagsResult struct {
+	BaseDPS float64  `json:"baseDps"`
+	Sets    []BagSet `json:"sets"` // Best first, at most 5.
+	Checked int32    `json:"checked"` // Gear sets simmed.
+	Seconds float64  `json:"seconds"`
+}

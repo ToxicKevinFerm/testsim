@@ -1,0 +1,4 @@
+siml 1
+spec hunter
+
+use "turret.apl.siml" with $use_summon_hawk = true

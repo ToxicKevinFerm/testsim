@@ -1,0 +1,101 @@
+# How the pieces talk
+
+Three pieces: the WoWSims Link addon (`addon/WoWSimsLink`), the Go app (`main.go`, `internal/`) and the UI
+(`frontend/`). The addon and the app share two files in the game folder; the UI calls the app's methods.
+
+## 1. The export: the addon writes, the app reads
+
+An addon can write only its SavedVariables, and the game writes them only on `/reload`, logout or exit. The addon
+keeps one account-wide table:
+
+`<WoW>\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\WoWSimsLink.lua`
+
+```lua
+WoWSimsLinkDB = {
+	["format"] = 1,
+	["addonVersion"] = "0.1.0",
+	["characters"] = {
+		["Isold/Neteyes"] = {                -- realm .. "/" .. name
+			["name"] = "Neteyes",
+			["realm"] = "Isold",              -- GetRealmName()
+			["class"] = "HUNTER",             -- select(2, UnitClass("player"))
+			["race"] = "Orc",                 -- select(2, UnitRace("player")): Human, Orc, Dwarf, NightElf, Scourge, Tauren, Gnome, Troll, BloodElf, Draenei
+			["faction"] = "Horde",            -- UnitFactionGroup("player")
+			["level"] = 60,
+			["guild"] = "Ashen Vigil",        -- "" for none
+			["updated"] = 1765833245,         -- GetServerTime() when this entry was last written
+			["activeGroup"] = 1,              -- C_SpecializationInfo.GetActiveSpecGroup()
+			["groups"] = {                    -- per spec group (dual spec); a group with no talent config is left out
+				[1] = { ["talents"] = { [134422] = 5, [134438] = 3 } },   -- TraitDefinitionID -> rank, ranks > 0 only
+				[2] = { ["talents"] = { } },
+			},
+			["professions"] = { { ["skillLine"] = 202, ["level"] = 300 } },
+			["equipped"] = { [1] = "item:16677:2543:0:0:0:0:0", [18] = "item:18323::::::" },  -- inventory slot 1..19 -> item string
+			["bags"] = { { ["item"] = "item:19107::::::", ["count"] = 1 } },                 -- every item in bags 0..NUM_BAG_SLOTS
+			["bank"] = { },                   -- every item in the character bank tabs (BagIndex 6..14), as last seen open
+			["bankUpdated"] = 0,              -- GetServerTime() when the bank was last open, 0 for never
+			["pet"] = { ["family"] = "Raptor", ["name"] = "Snap" },  -- left out without a pet out
+			["inboxApplied"] = "",            -- the id of the inbox whose gear set this character last put on
+		},
+	},
+}
+```
+
+An item string is the `item:...` part of a link only, with no color codes: `link:match("item:[%-%d:]*")`. Its
+fields are `item:id:enchant:gem1:gem2:gem3:gem4:suffix:...`, with as many more as the client writes; the app reads id,
+enchant and suffix. `professions` holds every profession `GetProfessions()` returns, secondary ones too; the app uses
+the ones the sim knows. The account bank is not exported.
+
+## 2. The inbox: the app writes, the addon reads
+
+The app never writes `WoWSimsLink.lua`: on `/reload` the game saves its own copy over it. It writes a file the addon's
+.toc lists, which the game reads again on the next `/reload`:
+
+`<WoW>\_forever_\Interface\AddOns\WoWSimsLink\Inbox.lua`
+
+```lua
+WoWSimsLinkInbox = {
+	["format"] = 1,
+	["id"] = "20261215T211405",               -- changes with every write
+	["characters"] = {
+		["Isold/Neteyes"] = {
+			["dps"] = 1068.2,
+			["spec"] = "Survival · Weave",
+			["fight"] = "Thunderhoof",
+			["upgrades"] = {                     -- item id -> the tooltip line
+				[280020] = { ["dps"] = 31.2, ["source"] = "Thunderhoof" },
+			},
+			["sets"] = {                         -- gear sets to put on, newest first
+				{ ["name"] = "WoWSims · Thunderhoof", ["items"] = { [18] = 19107, [14] = 22321 } },  -- inventory slot -> item id
+			},
+		},
+	},
+}
+```
+
+The addon ships `Inbox.lua` holding `WoWSimsLinkInbox = nil`.
+
+## 3. The app's methods
+
+The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the app (`window.go.main.App`), or
+`POST /api/<Method>` with the arguments as a JSON array under `cmd/devserver`. Every method returns the types in
+`internal/api/types.go`; an error comes back as a rejected promise (HTTP 500 with the message as text).
+
+| Method | Arguments | Returns |
+| --- | --- | --- |
+| `Status` | | `Status` |
+| `SetWowDir` | `path string` | `Status` |
+| `InstallAddon` | | `Status` |
+| `Characters` | | `CharacterSummary[]` |
+| `Character` | `key string` | `Character` |
+| `Fights` | `key string` | `FightGroup[]`: the dungeons near the character's level, then Practice |
+| `SetPlaystyle` | `key string, group int, playstyle string` | `Character` |
+| `QuickSim` | `key string, group int, fightId string` | `QuickSimResult` |
+| `ComparePlaystyles` | `key string, group int, fightId string` | `Playstyle[]` with `dps` filled |
+| `Instances` | `key string` | `Instance[]` |
+| `UpgradeFinder` | `key string, group int, fightId string, zoneIds int32[]` | `UpgradeResult` |
+| `BestInBags` | `key string, group int, fightId string, excludeItemIds int32[]` | `BagsResult` |
+| `SendSetToGame` | `key string, name string, swaps Swap[]` | `Status` (writes the inbox) |
+
+Every sim uses the spec's chosen playstyle. Icons are the game's file names; the UI shows
+`https://wow.zamimg.com/images/wow/icons/large/<icon>.jpg`.

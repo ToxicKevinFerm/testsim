@@ -1,0 +1,64 @@
+# WoWSims Desktop
+
+A desktop app that sims your own WoW Forever characters. The WoWSims Link addon exports each character you log in
+on; the app picks the export up, sims it and shows:
+
+- **Your characters** across realms, with the last DPS of each.
+- **The character pane**: gear with upgrade badges, both talent specs (dual spec), the key stats with the hit cap, the
+  talent trees, and the ways to play the spec (weave, turret, melee) simmed side by side.
+- **Upgrade Finder**: every item the bosses of the dungeons you pick drop, simmed in your gear one slot at a time,
+  grouped by boss.
+- **Best in Bags**: pick the boss you fight; the app finds the best set in your bags, bank and gear for it, and puts
+  it on in game on your next /reload.
+- **Quick Sim**: a damage meter of what you wear, against a practice target or any boss.
+
+Results go back to the game too: item tooltips show what an item adds, and `/wsl equip` puts on the set the app sent.
+
+The sim is [wowsims/forever](https://github.com/wowsims/forever), built in as a Go library and run on every core.
+
+## How it fits together
+
+| Path | What |
+| --- | --- |
+| `addon/WoWSimsLink` | The in-game addon (Lua). The app installs it from its own copy. |
+| `internal/luasv` | Reads and writes the Lua of SavedVariables files. |
+| `internal/wow` | Finds the install, watches the export files, writes the addon's inbox, installs the addon. |
+| `internal/character` | Reads a character's export and turns it into the sim's player: race, gear, talents, professions. |
+| `internal/sims` | Quick Sim, playstyles, Best in Bags and the Upgrade Finder, on the sim's bulk ranking. Fights and bosses. |
+| `internal/simdata` | The talent trees and SIML presets copied from the sim's repo (`make sim-data`). |
+| `internal/app` | The methods the UI calls. |
+| `internal/api` | What they take and return. `frontend/src/api/types.ts` mirrors it by hand. |
+| `frontend` | The UI: React 19, Vite. |
+| `cmd/devserver` | The app's methods over HTTP, to run the UI in a browser. |
+| `third_party/forever` | The sim, as a git submodule pinned to a commit. |
+
+[docs/CONTRACTS.md](docs/CONTRACTS.md) has the two files the addon and the app swap and every method.
+
+## Setup
+
+Go 1.27, Node 26, `protoc` and `protoc-gen-go` (as the sim's repo needs).
+
+```sh
+git submodule update --init --depth 1
+make setup            # the sim's Go protos, the presets copy, npm install
+make test             # the Go tests
+make addon-test       # the addon's offline harness
+make dev              # the UI and the app's methods on http://127.0.0.1:34115
+make build-windows    # build/bin/WoWSims.exe
+```
+
+`make dev` reads the real install. `go run -tags with_db ./cmd/devserver -state <file>` keeps its settings in another
+file, and `?fake` in the URL runs the UI on sample data without the Go side.
+
+To move to a newer sim: check out the commit in `third_party/forever`, then `make sim-protos sim-data` and commit the
+submodule and `internal/simdata/files` together.
+
+## What the app sims
+
+Specs with SIML presets in the sim: Hunter, Balance Druid, Retribution and Protection Paladin, Shadow Priest,
+Elemental and Enhancement Shaman. Other specs show their gear and talents with a note; they follow as the sim moves
+their presets to SIML. A spec's playstyles are its preset builds; the app takes the build's rotation, buffs and
+consumables and puts the character's own race, gear, talents and professions in.
+
+Dungeon bosses come from the item database's drop sources. Their levels come from the Dungeon Journal addon when you
+have it installed, and are estimated from their loot otherwise; their creature type is not known yet.
