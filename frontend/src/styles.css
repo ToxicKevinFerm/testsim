@@ -301,3 +301,5 @@ select.tag option { color: #ece8df; background: #17181e; }
 
 .update { margin-left: auto; background: linear-gradient(#f5d06a, #d9a92a); color: #2a1c00; border: 1px solid #b88a1c; border-radius: 6px; font-weight: 700; font-size: 12px; padding: 4px 10px; cursor: pointer; }
 .update + .sync { margin-left: 8px; }
+.update.pending { background: var(--pane2); color: var(--dim); border-color: var(--edge2); cursor: default; font-weight: 600; }
+.notes { white-space: pre-wrap; font: 12.5px/1.5 var(--f-ui); color: var(--dim); background: var(--pane); border: 1px solid var(--edge); border-radius: 8px; padding: 10px 12px; max-height: 240px; overflow: auto; margin: 0; }

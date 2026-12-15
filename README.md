@@ -79,9 +79,16 @@ regenerates them), and the addon's Interface through the daily update, which als
 app puts the new addon into the AddOns folder on its next start. A new raid or boss needs its creature types and
 damage split added to `tools/raidlogs/build.py`'s TABLE, then the Raid data workflow.
 
-The app asks GitHub for the newest release at start and every hour, and shows an update button in the title bar. A
-build knows its repository from `-X .../internal/app.UpdateRepo=owner/repo`, which the release sets; a local build
-never asks.
+The app updates itself. At start and every hour it asks GitHub for the newest release; when one is out it downloads
+the file for its system in the background, checks it against the release's SHA256SUMS, and asks once whether to
+restart into it (the title bar keeps a "Restart to update" button for later). It then moves the running app aside
+(`WoWSims.exe.old`, or the old `.app` bundle), puts the new one in its place, starts it and quits; the new copy
+deletes the old one. A copy in a folder it cannot write to (Program Files) sends the player to the release page
+instead. While a newer app is out, the inbox says so and the addon prints it in game after a /reload.
+
+A build knows its repository from `-X .../internal/app.UpdateRepo=owner/repo`, which the release sets; a local build
+never asks. `internal/updater` has the tests; the whole update was also run on Windows against a fake GitHub
+(0.4.0 found 0.4.1, downloaded and checked it, swapped itself while running and started 0.4.1).
 
 Settings the repository needs:
 

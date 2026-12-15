@@ -73,20 +73,60 @@ export function App() {
   )
 }
 
-// Asks for a newer release at start and then every hour; shows a button to its page when there is one.
+// The newest release: checked at start and every few minutes while it downloads. A copy that can update itself
+// downloads it in the background, then asks once to restart into it; the title bar keeps a button for later.
+// One that cannot (it lives where it cannot write) sends the player to the release page.
 function UpdateButton() {
   const [u, setU] = useState<Update | null>(null)
+  const [asked, setAsked] = useState(false)
+  const [installing, setInstalling] = useState(false)
   useEffect(() => {
-    const check = () => api.CheckUpdate().then(setU, () => {})
+    let alive = true
+    const check = () => api.CheckUpdate().then((x) => alive && setU(x), () => {})
     check()
-    const t = setInterval(check, 3600_000)
-    return () => clearInterval(t)
+    const t = setInterval(check, 5000)
+    return () => {
+      alive = false
+      clearInterval(t)
+    }
   }, [])
   if (!u?.available) return null
+  const install = () => {
+    setInstalling(true)
+    api.InstallUpdate().catch((e) => {
+      setInstalling(false)
+      toastError(errorText(e))
+    })
+  }
+  if (!u.installable) {
+    return <button className="update" type="button" onClick={() => openURL(u.url)} title={u.notes || undefined}>Get {u.latest}</button>
+  }
+  if (!u.ready) {
+    return (
+      <span className="update pending" title={u.error || undefined}>
+        {u.error ? `Update ${u.latest} failed, retrying` : `Downloading ${u.latest} · ${Math.round(u.progress * 100)}%`}
+      </span>
+    )
+  }
   return (
-    <button className="update" type="button" onClick={() => openURL(u.url)} title={u.notes || undefined}>
-      Update to {u.latest}
-    </button>
+    <>
+      <button className="update" type="button" onClick={install} disabled={installing}>
+        {installing ? 'Restarting…' : `Restart to update to ${u.latest}`}
+      </button>
+      {!asked && (
+        <div className="veil" onClick={(e) => e.target === e.currentTarget && setAsked(true)}>
+          <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="updT">
+            <h1 id="updT" style={{ fontSize: 20 }}>WoWSims {u.latest} is ready</h1>
+            <div className="muted small">You run {u.current}. The new version is downloaded and checked; the app restarts into it.</div>
+            {u.notes && <pre className="notes">{u.notes}</pre>}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn" type="button" onClick={() => setAsked(true)}>Later</button>
+              <button className="btn gold" type="button" onClick={install} disabled={installing}>{installing ? 'Restarting…' : 'Restart and update'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

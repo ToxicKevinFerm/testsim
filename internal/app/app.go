@@ -33,7 +33,8 @@ type App struct {
 	catalog    *sims.Catalog
 	catalogDir string
 	busy       string
-	inboxAt    int64 // When the inbox was last written.
+	inboxAt    int64  // When the inbox was last written.
+	latest     string // A newer app release, for the inbox.
 
 	simMu sync.Mutex // One sim at a time: each already uses every core.
 	auto  chan *character.Export
@@ -72,6 +73,7 @@ func Start(a *App, stop <-chan struct{}) {
 	a.watcher.SetDir(dir)
 	go a.watcher.Run(1500*time.Millisecond, stop)
 	go a.autoSims(stop)
+	startUpdates(a, stop)
 }
 
 func (a *App) dir() string {
@@ -577,18 +579,35 @@ func (a *App) SendSetToGame(key string, name string, swaps []api.Swap) (api.Stat
 	return a.Status(), nil
 }
 
-// Changes what the inbox holds for a character and writes the inbox file.
+// Has the addon tell the player in game that a newer app is out.
+func (a *App) noteUpdateInGame(latest string) {
+	a.mu.Lock()
+	a.latest = latest
+	a.mu.Unlock()
+	go a.updateInbox("", nil)
+}
+
+// Changes what the inbox holds for a character (f may be nil) and writes the inbox file.
 func (a *App) updateInbox(key string, f func(ic *store.InboxCharacter)) {
 	var inbox luasv.Table
+	a.mu.Lock()
+	latest := a.latest
+	a.mu.Unlock()
 	a.store.Update(func(d *store.Data) {
-		ic := d.Inbox[key]
-		if ic == nil {
-			ic = &store.InboxCharacter{}
-			d.Inbox[key] = ic
+		if f != nil {
+			ic := d.Inbox[key]
+			if ic == nil {
+				ic = &store.InboxCharacter{}
+				d.Inbox[key] = ic
+			}
+			f(ic)
 		}
-		f(ic)
 		inbox = inboxTable(d.Inbox)
 	})
+	// The newest app release the game should mention, when this copy is older.
+	if latest != "" {
+		inbox["app"] = luasv.Table{"version": Version, "latest": latest}
+	}
 	dir := a.dir()
 	if !wow.Valid(dir) || wow.InstalledVersion(dir) == "" {
 		return

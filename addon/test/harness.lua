@@ -326,6 +326,7 @@ check(WoWSimsLinkInbox == nil, "Inbox.lua as shipped holds nil")
 WoWSimsLinkInbox = {
 	format = 1,
 	id = "20261215T211405",
+	app = { version = "0.4.1", latest = "0.4.2" },
 	characters = {
 		["Isold/Neteyes"] = {
 			dps = 1068.2,
@@ -341,6 +342,7 @@ fire("PLAYER_LOGIN")
 check(type(WoWSimsLinkDB) == "table" and WoWSimsLinkDB.format == 1, "DB created with format 1")
 check(#createdButtons == 1 and createdButtons[1].parent == PaperDollFrame, "sync button on PaperDollFrame")
 fire("PLAYER_ENTERING_WORLD", true, false)
+check(chatHas("WoWSims Desktop 0.4.2 is out") and chatHas("you run 0.4.1"), "a newer app is mentioned in game")
 check(#popups == 1 and popups[1].name == "WOWSIMSLINK_SET" and popups[1].text == "Thunderhoof", "gear set popup shown")
 check(type(StaticPopupDialogs.WOWSIMSLINK_SET.OnAccept) == "function", "the popup's Create set button is wired")
 

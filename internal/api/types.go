@@ -19,11 +19,15 @@ type Status struct {
 
 // A newer release of the app, when there is one.
 type Update struct {
-	Available bool   `json:"available"`
-	Current   string `json:"current"`
-	Latest    string `json:"latest"`
-	URL       string `json:"url"`   // The release page.
-	Notes     string `json:"notes"` // The release notes, Markdown.
+	Available   bool    `json:"available"`
+	Current     string  `json:"current"`
+	Latest      string  `json:"latest"`
+	URL         string  `json:"url"`         // The release page.
+	Notes       string  `json:"notes"`       // The release notes, Markdown.
+	Installable bool    `json:"installable"` // This copy can update itself; otherwise the UI sends the player to URL.
+	Progress    float64 `json:"progress"`    // 0..1 of the download.
+	Ready       bool    `json:"ready"`       // Downloaded and checked: InstallUpdate restarts into it.
+	Error       string  `json:"error"`       // Why the download failed, "" when it did not.
 }
 
 // An item as the UI shows it. Icon is the game's icon file name, such as inv_weapon_bow_03; the UI builds the URL.

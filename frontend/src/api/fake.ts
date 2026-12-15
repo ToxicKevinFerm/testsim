@@ -324,7 +324,8 @@ const methods: Record<string, (...a: never[]) => unknown> = {
   Character: (key: string) => find(key),
   Fights: () => FIGHTS,
   SetRuleset: () => [],
-  CheckUpdate: () => ({ available: false, current: '0.0.0-dev', latest: '', url: '', notes: '' }),
+  CheckUpdate: () => ({ available: false, current: '0.0.0-dev', latest: '', url: '', notes: '', installable: false, progress: 0, ready: false, error: '' }),
+  InstallUpdate: () => { throw new Error('No update is ready yet') },
   Instances: () => INSTANCES,
   Sources: () => [
     { id: 'crafted', name: 'Crafted', items: 64 },

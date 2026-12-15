@@ -216,6 +216,11 @@ ns.On("PLAYER_ENTERING_WORLD", function()
 		return
 	end
 	announced = true
+	-- The app writes the newest release into the inbox while it runs an older one.
+	local app = type(WoWSimsLinkInbox) == "table" and WoWSimsLinkInbox.app
+	if type(app) == "table" and type(app.latest) == "string" and app.latest ~= "" then
+		ns.Print("WoWSims Desktop %s is out (you run %s). Open the app and press Restart to update.", app.latest, app.version or "?")
+	end
 	local mine, box = results()
 	if hasSets(mine) and box.id ~= entry().inboxApplied then
 		if not ns.InCombat() then

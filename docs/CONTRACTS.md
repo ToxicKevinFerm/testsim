@@ -59,6 +59,7 @@ The app never writes `WoWSimsLink.lua`: on `/reload` the game saves its own copy
 WoWSimsLinkInbox = {
 	["format"] = 1,
 	["id"] = "20261215T211405",               -- changes with every write
+	["app"] = { ["version"] = "0.4.1", ["latest"] = "0.4.2" },  -- only while a newer app is out
 	["characters"] = {
 		["Isold/Neteyes"] = {
 			["dps"] = 1068.2,
@@ -89,6 +90,8 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 | `SetWowDir` | `path string` | `Status` |
 | `InstallAddon` | | `Status` |
 | `Characters` | | `CharacterSummary[]` |
+| `CheckUpdate` | | `Update`: the newest release, downloaded in the background when this copy can install it |
+| `InstallUpdate` | | `Update`: puts the downloaded release in place, starts it and quits |
 | `Character` | `key string` | `Character` |
 | `SetRuleset` | `region string, realm string, ruleset string` | `CharacterSummary[]`: the ruleset (PvP, Normal, RP, RP-PvP, Hardcore) the game shows only before login, kept per realm |
 | `Fights` | `key string` | `FightGroup[]`: Practice, then the raids and dungeons near the character's level |

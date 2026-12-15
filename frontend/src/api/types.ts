@@ -248,4 +248,8 @@ export interface Update {
   latest: string
   url: string
   notes: string
+  installable: boolean
+  progress: number
+  ready: boolean
+  error: string
 }
