@@ -1,0 +1,112 @@
+name: Release
+# A tag v1.2.3 releases that version; the daily update workflow calls this with the version it tagged.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, such as 0.4.0 (released from the commit the run is on)
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      ref: ${{ steps.v.outputs.ref }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ inputs.version }}"
+          if [ -z "$v" ]; then v="$GITHUB_REF_NAME"; fi
+          v="${v#v}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          # A called or dispatched run releases the tag the update workflow made, or the commit it runs on.
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" >/dev/null 2>&1; then
+            echo "ref=v$v" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: [version, test]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: ubuntu-24.04 # The Windows app needs no cgo, so Linux builds it.
+          - os: macos
+            runner: macos-14
+          - os: linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          ref: ${{ needs.version.outputs.ref }}
+      - uses: ./.github/actions/setup
+        with:
+          linux-gui: ${{ matrix.os == 'linux' }}
+      - name: macOS signing certificate
+        if: matrix.os == 'macos'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then echo "No Apple certificate: the app is unsigned."; exit 0; fi
+          echo "$APPLE_CERTIFICATE" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+      - name: Package
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: tools/package/package.sh ${{ matrix.os }} ${{ needs.version.outputs.version }} ${{ github.repository }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            build/dist/*.zip
+            build/dist/*.tar.gz
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          REF: ${{ needs.version.outputs.ref }}
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+          target="$REF"
+          if [ "$target" = "v$VERSION" ]; then target="$GITHUB_SHA"; fi
+          gh release create "v$VERSION" * --repo "$GITHUB_REPOSITORY" --title "WoWSims $VERSION" \
+            --target "$target" --generate-notes

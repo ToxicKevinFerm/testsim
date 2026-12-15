@@ -241,3 +241,11 @@ export interface BagsResult {
   checked: number
   seconds: number
 }
+
+export interface Update {
+  available: boolean
+  current: string
+  latest: string
+  url: string
+  notes: string
+}

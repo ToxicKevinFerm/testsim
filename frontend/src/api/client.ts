@@ -6,6 +6,7 @@ import type {
   CharacterSummary,
   FightGroup,
   Instance,
+  Update,
   Source,
   Playstyle,
   QuickSimResult,
@@ -47,6 +48,7 @@ export const api = {
   QuickSim: (key: string, group: number, fightId: string) => call<QuickSimResult>('QuickSim', key, group, fightId),
   ComparePlaystyles: (key: string, group: number, fightId: string) =>
     call<Playstyle[] | null>('ComparePlaystyles', key, group, fightId),
+  CheckUpdate: () => call<Update>('CheckUpdate'),
   SetRuleset: (region: string, realm: string, ruleset: string) => call<CharacterSummary[] | null>('SetRuleset', region, realm, ruleset),
   Instances: (key: string) => call<Instance[] | null>('Instances', key),
   Sources: (key: string) => call<Source[] | null>('Sources', key),
@@ -60,4 +62,11 @@ export const api = {
 export function errorText(e: unknown): string {
   if (e instanceof Error) return e.message
   return String(e)
+}
+
+// Opens a link in the system browser: Wails's runtime in the app, a new tab in a browser.
+export function openURL(url: string) {
+  const rt = (window as unknown as { runtime?: { BrowserOpenURL?: (u: string) => void } }).runtime
+  if (rt?.BrowserOpenURL) rt.BrowserOpenURL(url)
+  else window.open(url, '_blank', 'noopener')
 }

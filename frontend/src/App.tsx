@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, errorText } from './api/client'
-import type { Status } from './api/types'
+import { api, errorText, openURL } from './api/client'
+import type { Status, Update } from './api/types'
 import { ago } from './lib/format'
 import appIcon from './assets/icons/inv_weapon_bow_03.jpg'
 import { Toast, toastError } from './ui/Toast'
@@ -58,6 +58,7 @@ export function App() {
       <div className="titlebar">
         <img src={appIcon} alt="" />
         <span className="t">WoWSims</span>
+        <UpdateButton />
         <SyncButton status={status} onClick={() => setLinkOpen(true)} />
       </div>
       {route.screen === 'list' ? (
@@ -69,6 +70,23 @@ export function App() {
       <Tooltip />
       <Toast />
     </div>
+  )
+}
+
+// Asks for a newer release at start and then every hour; shows a button to its page when there is one.
+function UpdateButton() {
+  const [u, setU] = useState<Update | null>(null)
+  useEffect(() => {
+    const check = () => api.CheckUpdate().then(setU, () => {})
+    check()
+    const t = setInterval(check, 3600_000)
+    return () => clearInterval(t)
+  }, [])
+  if (!u?.available) return null
+  return (
+    <button className="update" type="button" onClick={() => openURL(u.url)} title={u.notes || undefined}>
+      Update to {u.latest}
+    </button>
   )
 }
 

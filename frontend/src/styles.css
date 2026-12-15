@@ -298,3 +298,6 @@ select.tag.rs-pvp { color: #ff6b5b; border-color: #6b2a24; }
 select.tag.rs-rp, select.tag.rs-rp-pvp { color: #3ddc5b; border-color: #1f6b30; }
 select.tag.rs-hardcore { color: #ffb44a; border-color: #6b4a1a; }
 select.tag option { color: #ece8df; background: #17181e; }
+
+.update { margin-left: auto; background: linear-gradient(#f5d06a, #d9a92a); color: #2a1c00; border: 1px solid #b88a1c; border-radius: 6px; font-weight: 700; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+.update + .sync { margin-left: 8px; }

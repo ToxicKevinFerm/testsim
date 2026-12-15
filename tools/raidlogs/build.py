@@ -62,7 +62,9 @@ for eid, r in sweep.items():
     fought = [m for m in npcs.values() if m['hits'] >= 0.25 * top and m['maxHP'] >= 100000]
     adds = sorted((m for m in npcs.values() if m not in fought and m['count'] >= 3), key=lambda m: -m['count'])
     bosses = [m for m in npcs.values() if m['subType'] == 'Boss' or m in fought]
-    duration, enemies, damage = TABLE[eid]
+    # A new encounter has no row in TABLE yet: its length comes from the logs and its type stays Unknown until
+    # someone adds one.
+    duration, enemies, damage = TABLE.get(eid, (r['duration_median_s'], [(m['name'], 'Unknown') for m in fought], ''))
     levels = {m['name']: m['level'] for m in npcs.values()}
     zone, size = RAIDS[r['raid']]
     out.append({

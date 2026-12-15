@@ -62,3 +62,35 @@ consumables and puts the character's own race, gear, talents and professions in.
 
 Dungeon bosses come from the item database's drop sources. Their levels come from the Dungeon Journal addon when you
 have it installed, and are estimated from their loot otherwise; their creature type is not known yet.
+
+## Releases and updates
+
+The workflows under `.github/workflows`:
+
+| Workflow | When | What |
+| --- | --- | --- |
+| CI | every push and pull request | The Go tests, the addon harness, `go vet`, and that `internal/simdata` matches the submodule. |
+| Release | a tag `v1.2.3`, or called | Builds Windows (zip of the .exe), macOS (universal .app, zipped) and Linux (tar.gz with a desktop entry), plus the addon zip and SHA256SUMS, and publishes a GitHub release. |
+| Daily update | every day at 05:17 UTC | Moves the sim to wowsims/forever's master and the addon's Interface to the live Forever build (Blizzard's patch server), tests, commits to main, tags the next patch version and releases it. Nothing new, no release. |
+| Raid data | by hand | Reads the raids on Warcraft Logs again and opens a pull request when `internal/sims/raids.json` changes. |
+
+Game patches reach the app two ways: the item database, spells and hotfixes through the sim (wowsims/forever
+regenerates them), and the addon's Interface through the daily update, which also raises the addon's version so the
+app puts the new addon into the AddOns folder on its next start. A new raid or boss needs its creature types and
+damage split added to `tools/raidlogs/build.py`'s TABLE, then the Raid data workflow.
+
+The app asks GitHub for the newest release at start and every hour, and shows an update button in the title bar. A
+build knows its repository from `-X .../internal/app.UpdateRepo=owner/repo`, which the release sets; a local build
+never asks.
+
+Settings the repository needs:
+
+- Actions may write: Settings → Actions → General → Workflow permissions → Read and write. The daily update pushes to
+  `main`, so a branch rule on `main` has to let `github-actions[bot]` push.
+- Optional secrets:
+  - `APPLE_CERTIFICATE` (base64 .p12), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`,
+    `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`: sign and notarize the macOS app. Without them it is unsigned, and macOS
+    asks before the first open (right click, Open).
+  - `WCL_CLIENT_ID`, `WCL_CLIENT_SECRET`: for the Raid data workflow.
+
+The Windows .exe is not signed; SmartScreen warns on first start until it is.

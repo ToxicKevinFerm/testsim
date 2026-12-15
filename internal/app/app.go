@@ -25,8 +25,6 @@ import (
 	"github.com/wowsims/forever-desktop/internal/wow"
 )
 
-const Version = "0.1.0"
-
 type App struct {
 	store   *store.Store
 	watcher *wow.Watcher
@@ -64,6 +62,12 @@ func Start(a *App, stop <-chan struct{}) {
 	if !wow.Valid(dir) {
 		dir = wow.Find()
 		a.store.Update(func(d *store.Data) { d.WowDir = dir })
+	}
+	// An app update brings a newer addon: put it in, keeping the inbox.
+	if v := wow.InstalledVersion(dir); v != "" && v != addon.Version() {
+		if err := wow.InstallAddon(dir); err != nil {
+			log.Printf("updating the addon: %v", err)
+		}
 	}
 	a.watcher.SetDir(dir)
 	go a.watcher.Run(1500*time.Millisecond, stop)

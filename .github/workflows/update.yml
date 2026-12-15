@@ -1,0 +1,97 @@
+name: Daily update
+# Keeps the app on the newest sim and the live game build: moves third_party/forever to wowsims/forever's master
+# (new items, hotfixes, class changes and rotations all arrive through it), sets the addon's Interface to the live
+# Forever build, tests, commits to main and releases a patch version. When nothing changed, nothing is released.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.commit.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - name: Newest sim
+        id: sim
+        run: |
+          old=$(git -C third_party/forever rev-parse HEAD)
+          git submodule update --remote --depth 1 third_party/forever
+          new=$(git -C third_party/forever rev-parse HEAD)
+          echo "old=$old" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+      - name: Live game build
+        id: game
+        run: |
+          # Blizzard's patch server. Interface is major*10000 + minor*100 + patch: build 1.60.1 is Interface 16001.
+          build=$(curl -sf --max-time 30 http://us.patch.battle.net:1119/wowf/versions | awk -F'|' '$1=="us"{print $6}' || true)
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          if [ -z "$build" ]; then exit 0; fi
+          IFS=. read -r major minor patch _ <<< "$build"
+          iface=$((major * 10000 + minor * 100 + patch))
+          toc=addon/WoWSimsLink/WoWSimsLink.toc
+          if ! grep -q "^## Interface: $iface$" $toc; then
+            sed -i "s/^## Interface: .*/## Interface: $iface/" $toc
+            # A new addon version, so the app puts it into every player's AddOns folder on its next start.
+            v=$(sed -n 's/^## Version: //p' $toc)
+            sed -i "s/^## Version: .*/## Version: ${v%.*}.$(( ${v##*.} + 1 ))/" $toc
+          fi
+      - uses: ./.github/actions/setup
+      - name: Copy the sim's specs and trees
+        run: make sim-data
+      - name: Anything new?
+        id: diff
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Test
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          go vet -tags with_db ./...
+          go test -tags with_db ./internal/...
+          make addon-test
+      - name: Commit and tag
+        id: commit
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          OLD: ${{ steps.sim.outputs.old }}
+          NEW: ${{ steps.sim.outputs.new }}
+          BUILD: ${{ steps.game.outputs.build }}
+        run: |
+          last=$(git tag --list 'v*' --sort=-v:refname | head -1)
+          last=${last:-v0.0.0}
+          IFS=. read -r major minor patch <<< "${last#v}"
+          version="$major.$minor.$((patch + 1))"
+          {
+            echo "Daily update"
+            if [ "$OLD" != "$NEW" ]; then
+              echo
+              echo "Sim: https://github.com/wowsims/forever/compare/$OLD...$NEW"
+            fi
+            echo
+            echo "Live game build: $BUILD"
+          } > "$RUNNER_TEMP/message"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -F "$RUNNER_TEMP/message"
+          git tag "v$version"
+          git push origin HEAD:main "v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: update
+    if: needs.update.outputs.version != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.update.outputs.version }}
+    secrets: inherit

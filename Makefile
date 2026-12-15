@@ -1,7 +1,7 @@
 # The sim is the wowsims/forever submodule at third_party/forever. Its Go protos are generated, not committed.
 SIM := third_party/forever
 
-.PHONY: setup sim-protos sim-data ui dev build build-windows test addon-zip addon-test
+.PHONY: setup sim-protos sim-data ui dev build build-windows package test addon-zip addon-test
 
 setup: sim-protos sim-data
 	cd frontend && npm install
@@ -35,6 +35,11 @@ build: sim-protos ui
 
 build-windows: sim-protos ui
 	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags with_db,desktop,production -ldflags "-H windowsgui -s -w" -o build/bin/WoWSims.exe .
+
+# What a release ships for one system: make package OS=windows|macos|linux VERSION=0.4.0 (macOS on a Mac, Linux with
+# the GTK and WebKitGTK 4.1 headers). The release workflow runs the same script.
+package: sim-protos ui
+	tools/package/package.sh $(OS) $(VERSION)
 
 test: sim-protos
 	go test -tags with_db ./internal/...

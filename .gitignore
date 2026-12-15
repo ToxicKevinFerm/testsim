@@ -4,3 +4,4 @@ frontend/dist
 .design/
 *.tmp
 frontend/wailsjs/
+build/dist

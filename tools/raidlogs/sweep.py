@@ -1,16 +1,49 @@
-import json, subprocess, statistics, sys, os
-R = os.path.dirname(os.path.abspath(__file__))  
-WCLF = os.path.expanduser('~/hunter-logs/bin/wclf')
+"""Reads every raid encounter's kills on Warcraft Logs (forever) into raid_bosses.json; build.py turns that into
+internal/sims/raids.json.
+
+With WCL_CLIENT_ID and WCL_CLIENT_SECRET set (a client made at forever.warcraftlogs.com/api/clients, as CI has them) it
+asks the API itself; otherwise it goes through the wclf command line wrapper and its stored login.
+"""
+import base64, json, os, statistics, subprocess, sys, urllib.request
+
+R = os.path.dirname(os.path.abspath(__file__))  # raid_bosses.json goes next to this script
+WCLF = os.environ.get('WCLF', os.path.expanduser('~/hunter-logs/bin/wclf'))
+# Forever's own site issues the token; its API docs name the classic site's GraphQL endpoint.
+TOKEN_URL = 'https://forever.warcraftlogs.com/oauth/token'
+API_URL = 'https://classic.warcraftlogs.com/api/v2/client'
+_token = None
+
+
+def token():
+    global _token
+    if _token is None:
+        auth = base64.b64encode(f"{os.environ['WCL_CLIENT_ID']}:{os.environ['WCL_CLIENT_SECRET']}".encode()).decode()
+        req = urllib.request.Request(TOKEN_URL, data=b'grant_type=client_credentials', headers={'Authorization': 'Basic ' + auth})
+        _token = json.load(urllib.request.urlopen(req, timeout=30))['access_token']
+    return _token
+
 
 def q(text):
-    p = subprocess.run([WCLF, 'query', '--stdin'], input=text, capture_output=True, text=True, cwd=os.path.expanduser('~/hunter-logs'))
-    try:
-        d = json.loads(p.stdout)
-    except Exception:
-        print('ERR', p.stdout[:300], p.stderr[:300], file=sys.stderr); return None
+    if os.environ.get('WCL_CLIENT_ID'):
+        req = urllib.request.Request(API_URL, data=json.dumps({'query': text}).encode(),
+                                     headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
+        try:
+            d = json.load(urllib.request.urlopen(req, timeout=60))
+        except Exception as e:
+            print('ERR', e, file=sys.stderr)
+            return None
+    else:
+        p = subprocess.run([WCLF, 'query', '--stdin'], input=text, capture_output=True, text=True)
+        try:
+            d = json.loads(p.stdout)
+        except Exception:
+            print('ERR', p.stdout[:300], p.stderr[:300], file=sys.stderr)
+            return None
     if 'errors' in d and not d.get('data'):
-        print('ERR', json.dumps(d['errors'])[:300], file=sys.stderr); return None
+        print('ERR', json.dumps(d['errors'])[:300], file=sys.stderr)
+        return None
     return d.get('data', d)
+
 
 ENC = {'Hyjal Summit': list(range(3337, 3350)), 'Barrow Deeps': [3491, 3486, 3489, 3483, 3484, 3487, 3485, 3490], 'Onyxia': [251084]}
 out = {}

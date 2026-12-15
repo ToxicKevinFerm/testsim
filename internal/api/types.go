@@ -17,6 +17,15 @@ type Status struct {
 	SimVersion          string   `json:"simVersion"`          // The wowsims/forever commit the sim is built from.
 }
 
+// A newer release of the app, when there is one.
+type Update struct {
+	Available bool   `json:"available"`
+	Current   string `json:"current"`
+	Latest    string `json:"latest"`
+	URL       string `json:"url"`   // The release page.
+	Notes     string `json:"notes"` // The release notes, Markdown.
+}
+
 // An item as the UI shows it. Icon is the game's icon file name, such as inv_weapon_bow_03; the UI builds the URL.
 type ItemRef struct {
 	ID      int32  `json:"id"`

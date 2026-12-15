@@ -2,3 +2,4 @@
 	path = third_party/forever
 	url = https://github.com/wowsims/forever.git
 	shallow = true
+	branch = master

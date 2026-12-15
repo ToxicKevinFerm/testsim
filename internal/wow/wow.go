@@ -30,9 +30,18 @@ func Candidates() []string {
 			}
 		}
 		roots = append(roots, `C:\World of Warcraft`, `D:\World of Warcraft`, `D:\Games\World of Warcraft`)
+	} else if runtime.GOOS == "darwin" {
+		roots = append(roots, "/Applications/World of Warcraft")
 	} else {
-		roots = append(roots, "/mnt/c/Program Files (x86)/World of Warcraft", "/mnt/c/Program Files/World of Warcraft",
-			"/Applications/World of Warcraft")
+		// Linux: the game runs under Wine, Lutris or Steam's Proton, each in its own prefix; WSL sees the Windows drive.
+		home, _ := os.UserHomeDir()
+		for _, prefix := range []string{
+			"Games/battlenet/drive_c", "Games/battle-net/drive_c", "Games/world-of-warcraft/drive_c", ".wine/drive_c",
+			".local/share/lutris/prefixes/battlenet/drive_c",
+		} {
+			roots = append(roots, filepath.Join(home, prefix, "Program Files (x86)", "World of Warcraft"))
+		}
+		roots = append(roots, "/mnt/c/Program Files (x86)/World of Warcraft", "/mnt/c/Program Files/World of Warcraft")
 	}
 	out := make([]string, len(roots))
 	for i, r := range roots {

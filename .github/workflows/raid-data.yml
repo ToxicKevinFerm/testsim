@@ -1,0 +1,37 @@
+name: Raid data
+# Reads the raids' kills on Warcraft Logs again (levels, health, loot NPCs, adds) and opens a pull request when
+# internal/sims/raids.json changes. Run it when a new raid or boss is out: its creature types and damage split then
+# need a row in tools/raidlogs/build.py's TABLE. Needs the secrets WCL_CLIENT_ID and WCL_CLIENT_SECRET, a client made
+# at https://forever.warcraftlogs.com/api/clients.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sweep Warcraft Logs
+        env:
+          WCL_CLIENT_ID: ${{ secrets.WCL_CLIENT_ID }}
+          WCL_CLIENT_SECRET: ${{ secrets.WCL_CLIENT_SECRET }}
+        run: |
+          python3 tools/raidlogs/sweep.py
+          python3 tools/raidlogs/build.py
+      - name: Pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- internal/sims/raids.json; then echo "raids.json is unchanged"; exit 0; fi
+          branch="raid-data-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add tools/raidlogs internal/sims/raids.json
+          git commit -q -m "Raid data from Warcraft Logs, $(date -u +%Y-%m-%d)"
+          git push -u origin "$branch"
+          gh pr create --fill --base main

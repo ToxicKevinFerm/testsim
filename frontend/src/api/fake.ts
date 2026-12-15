@@ -324,6 +324,7 @@ const methods: Record<string, (...a: never[]) => unknown> = {
   Character: (key: string) => find(key),
   Fights: () => FIGHTS,
   SetRuleset: () => [],
+  CheckUpdate: () => ({ available: false, current: '0.0.0-dev', latest: '', url: '', notes: '' }),
   Instances: () => INSTANCES,
   Sources: () => [
     { id: 'crafted', name: 'Crafted', items: 64 },

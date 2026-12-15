@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: ./.github/actions/setup
+      - name: The copy of the sim's specs and trees matches the submodule
+        run: |
+          make sim-data
+          git diff --exit-code -- internal/simdata || (echo "::error::internal/simdata is behind third_party/forever: run make sim-data and commit it" && exit 1)
+      - run: go vet -tags with_db ./...
+      - run: go test -tags with_db ./internal/...
+      - run: make addon-test
