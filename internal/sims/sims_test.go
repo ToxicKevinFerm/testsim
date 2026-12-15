@@ -1,7 +1,15 @@
 package sims
 
 import (
+	"bytes"
+	"compress/zlib"
+	"encoding/base64"
+	"io"
+	"os"
+	"strings"
 	"testing"
+
+	googleProto "google.golang.org/protobuf/proto"
 
 	"github.com/wowsims/forever/sim"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -160,5 +168,47 @@ func TestRaidEncounters(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Logf("%s (%d targets, %s): %.1f DPS", f.Name, len(f.Enemies), f.MobType, res.DPS)
+	}
+}
+
+func TestLinkDecodesToTheSimmedSettings(t *testing.T) {
+	e := exportOf(t, "sv_weave")
+	g, _ := ReadGroup(e, 1)
+	s, _, _ := Settings(e, g, g.Playstyle("sv_weave"))
+	f, _ := NewCatalog("").Fight("raid/3484")
+	s.Encounter = Encounter(BaseEncounter(s), f)
+	link, err := Link(s, g.Spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(link, SiteBase+"hunter/dps/#") {
+		t.Fatalf("link %s", link[:60])
+	}
+	raw, err := base64.StdEncoding.DecodeString(strings.SplitN(link, "#", 2)[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zlib.NewReader(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := io.ReadAll(zr)
+	got := &proto.IndividualSimSettings{}
+	if err := googleProto.Unmarshal(data, got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ApiVersion == 0 || got.Player.ApiVersion != got.ApiVersion || got.Encounter.Duration != 169 {
+		t.Fatalf("version %d/%d, duration %v", got.ApiVersion, got.Player.ApiVersion, got.Encounter.Duration)
+	}
+	got.ApiVersion, got.Player.ApiVersion = 0, 0
+	stampVersion(got.ProtoReflect(), 0)
+	want := googleProto.Clone(s).(*proto.IndividualSimSettings)
+	stampVersion(want.ProtoReflect(), 0)
+	if !googleProto.Equal(got, want) {
+		t.Fatal("the link does not hold the simmed settings")
+	}
+	t.Logf("%d characters", len(link))
+	if out := os.Getenv("SIM_LINK_OUT"); out != "" {
+		os.WriteFile(out, []byte(link), 0o644)
 	}
 }

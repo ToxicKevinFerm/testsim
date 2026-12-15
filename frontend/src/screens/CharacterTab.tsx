@@ -3,6 +3,7 @@ import { api, errorText } from '../api/client'
 import type { GearSlot, Playstyle, Stat, Tree } from '../api/types'
 import { fmt, fmt1, playstyleName, pointsText, quality } from '../lib/format'
 import { go } from '../lib/route'
+import { OpenInSite } from '../ui/OpenInSite'
 import { Icon, IconImg } from '../ui/Icon'
 import { toast, toastError } from '../ui/Toast'
 import { tipProps } from '../ui/Tooltip'
@@ -41,6 +42,7 @@ export function CharacterTab({ ctx }: { ctx: PaneCtx }) {
                   <div className="muted small" style={{ marginTop: 6 }}>
                     {spec.dps > 0 ? `${spec.name}${style ? ` · ${style}` : ''} · what you wear now` : 'Not simmed yet: run a Quick Sim'}
                   </div>
+                  <div style={{ marginTop: 8 }}><OpenInSite charKey={char.key} group={spec.group} fightId="practice/boss3" /></div>
                 </div>
                 <div className="actions3">
                   <button className="act" type="button" onClick={() => go.char(char.key, 'upgrades')}>

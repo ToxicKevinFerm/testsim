@@ -303,3 +303,7 @@ select.tag option { color: #ece8df; background: #17181e; }
 .update + .sync { margin-left: 8px; }
 .update.pending { background: var(--pane2); color: var(--dim); border-color: var(--edge2); cursor: default; font-weight: 600; }
 .notes { white-space: pre-wrap; font: 12.5px/1.5 var(--f-ui); color: var(--dim); background: var(--pane); border: 1px solid var(--edge); border-radius: 8px; padding: 10px 12px; max-height: 240px; overflow: auto; margin: 0; }
+.sitelink { background: none; border: 1px solid var(--edge2); color: var(--dim); border-radius: 5px; width: 24px; height: 22px; cursor: pointer; margin-left: 8px; font-size: 12px; }
+.sitelink:hover { color: var(--gold); border-color: var(--gold); }
+.li.clickable { cursor: pointer; border-radius: 6px; }
+.li.clickable:hover b { text-decoration: underline; }

@@ -3,6 +3,7 @@ import { api } from '../api/client'
 import type { Instance, ItemUpgrade, Source } from '../api/types'
 import { fmt, fmt1, quality, signed1 } from '../lib/format'
 import { Icon } from '../ui/Icon'
+import { useOpenInSite } from '../ui/OpenInSite'
 import { Progress } from '../ui/Progress'
 import { toast } from '../ui/Toast'
 import { tipProps } from '../ui/Tooltip'
@@ -26,6 +27,7 @@ export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
   useEffect(() => {
     api.Sources(char.key).then((s) => setSources(s ?? []), () => setSources([]))
   }, [char.key])
+  const site = useOpenInSite(char.key, spec.group)
   const raids = (instances ?? []).filter((i) => i.raid)
   const dungeons = (instances ?? []).filter((i) => !i.raid)
   const fight = fightById(fights, job.fightId)
@@ -106,7 +108,7 @@ export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
                   <Icon icon={b.icon} className="lg" />
                   <div><div className="bn">{b.name}</div><div className="muted small">{b.zone}</div></div>
                   <div className={`best${good ? '' : ' none'}`}>{good ? `+${fmt1(b.best)}` : 'none'}</div>
-                  {items.length > 0 && <div className="loot">{items.map((u, k) => <Loot key={k} u={u} />)}</div>}
+                  {items.length > 0 && <div className="loot">{items.map((u, k) => <Loot key={k} u={u} onOpen={() => site.open(job.fightId, [{ slot: u.slot, from: null, to: u.item }])} />)}</div>}
                 </div>
               )
             })}
@@ -117,17 +119,18 @@ export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
   )
 }
 
-function Loot({ u }: { u: ItemUpgrade }) {
+function Loot({ u, onOpen }: { u: ItemUpgrade; onOpen: () => void }) {
   const q = quality(u.item.quality)
   const tip = (
     <>
       <div className={`n t-${q}`}>{u.item.name}</div>
       <div>{u.slot}</div>
       <div className="ws">{signed1(u.dps)} DPS ± {fmt1(u.stdev)}</div>
+      <div className="muted">Click to open in WoWSims with it on</div>
     </>
   )
   return (
-    <span className={`li${u.dps <= 0 ? ' no' : ''}`} {...tipProps(tip)}>
+    <span className={`li clickable${u.dps <= 0 ? ' no' : ''}`} {...tipProps(tip)} onClick={onOpen} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen()}>
       <Icon icon={u.item.icon} className={`q-${q}`} />
       <span>
         <b className={`t-${q}`}>{u.item.name}</b>

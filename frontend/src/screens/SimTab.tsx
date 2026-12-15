@@ -2,6 +2,7 @@ import { api } from '../api/client'
 import type { QuickSimResult } from '../api/types'
 import { fmt, fmt1, mmss, practiceFirst } from '../lib/format'
 import { FightSelect } from './FightSelect'
+import { OpenInSite } from '../ui/OpenInSite'
 import { Icon } from '../ui/Icon'
 import { Progress } from '../ui/Progress'
 import { toast } from '../ui/Toast'
@@ -31,9 +32,12 @@ export function SimTab({ ctx }: { ctx: PaneCtx }) {
           ))}
           <FightSelect groups={fights} value={job.fightId} onChange={(id) => ctx.patch('quick', { fightId: id })} />
         </div>
-        <button className="btn gold" type="button" onClick={run} disabled={job.running || !job.fightId}>
-          {job.running ? 'Running…' : r ? 'Run again' : 'Run'}
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <OpenInSite charKey={char.key} group={spec.group} fightId={job.fightId} />
+          <button className="btn gold" type="button" onClick={run} disabled={job.running || !job.fightId}>
+            {job.running ? 'Running…' : r ? 'Run again' : 'Run'}
+          </button>
+        </div>
       </div>
       <Progress on={job.running} style={{ margin: '-6px 0 14px' }} />
       {r ? <SimResult ctx={ctx} r={r} /> : (

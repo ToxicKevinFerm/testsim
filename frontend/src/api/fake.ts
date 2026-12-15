@@ -324,6 +324,7 @@ const methods: Record<string, (...a: never[]) => unknown> = {
   Character: (key: string) => find(key),
   Fights: () => FIGHTS,
   SetRuleset: () => [],
+  SimLink: () => 'https://www.wowsims.com/forever/hunter/dps/',
   CheckUpdate: () => ({ available: false, current: '0.0.0-dev', latest: '', url: '', notes: '', installable: false, progress: 0, ready: false, error: '' }),
   InstallUpdate: () => { throw new Error('No update is ready yet') },
   Instances: () => INSTANCES,

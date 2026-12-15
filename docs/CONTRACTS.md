@@ -102,6 +102,7 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 | `Sources` | `key string` | `Source[]`: crafted, PvP, reputation, vendor and quest gear, with how many items each |
 | `UpgradeFinder` | `key string, group int, fightId string, zoneIds int32[], sources string[]` | `UpgradeResult` |
 | `BestInBags` | `key string, group int, fightId string, excludeItemIds int32[]` | `BagsResult` |
+| `SimLink` | `key string, group int, fightId string, swaps Swap[]` | `string`: the site's link to exactly what the app sims, with the swaps made |
 | `SendSetToGame` | `key string, name string, swaps Swap[]` | `Status` (writes the inbox) |
 
 Every sim uses the spec's chosen playstyle. Icons are the game's file names; the UI shows

@@ -394,6 +394,22 @@ func (a *App) prepare(key string, group int32, fightID string) (*character.Expor
 	return e, g, ps, s, f, nil
 }
 
+// The site's link to what the app sims for the group against the fight, with the swaps made: the same gear,
+// talents, race, professions, rotation, buffs, consumables and encounter.
+func (a *App) SimLink(key string, group int32, fightID string, swaps []api.Swap) (string, error) {
+	e, g, _, s, f, err := a.prepare(key, group, fightID)
+	if err != nil {
+		return "", err
+	}
+	if len(swaps) > 0 {
+		if s.Player.Equipment, err = sims.ApplySwaps(e, s.Player.Equipment, swaps); err != nil {
+			return "", err
+		}
+	}
+	s.Encounter = sims.Encounter(sims.BaseEncounter(s), f)
+	return sims.Link(s, g.Spec)
+}
+
 func (a *App) SetPlaystyle(key string, group int32, playstyle string) (api.Character, error) {
 	e, err := a.export(key)
 	if err != nil {

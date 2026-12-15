@@ -50,6 +50,7 @@ export const api = {
     call<Playstyle[] | null>('ComparePlaystyles', key, group, fightId),
   CheckUpdate: () => call<Update>('CheckUpdate'),
   InstallUpdate: () => call<Update>('InstallUpdate'),
+  SimLink: (key: string, group: number, fightId: string, swaps: Swap[]) => call<string>('SimLink', key, group, fightId, swaps),
   SetRuleset: (region: string, realm: string, ruleset: string) => call<CharacterSummary[] | null>('SetRuleset', region, realm, ruleset),
   Instances: (key: string) => call<Instance[] | null>('Instances', key),
   Sources: (key: string) => call<Source[] | null>('Sources', key),

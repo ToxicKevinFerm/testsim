@@ -145,3 +145,9 @@ func LoadError() error {
 func BuildID(f *siml.File) string {
 	return strings.TrimSuffix(path.Base(strings.ReplaceAll(f.Path, `\`, "/")), ".siml")
 }
+
+// The page of the spec on the site, such as hunter/dps; "" when the spec has no SIML files here.
+func SitePath(spec proto.Spec) string {
+	loadOnce.Do(load)
+	return strings.TrimPrefix(folders[spec], "specs/")
+}

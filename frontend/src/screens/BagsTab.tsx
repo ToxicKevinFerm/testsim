@@ -3,6 +3,7 @@ import { api, errorText } from '../api/client'
 import type { BagItem, BagSet, Fight, ItemRef } from '../api/types'
 import { ago, fmt, fmt1, mmss, quality, signed1, targetsText } from '../lib/format'
 import { Icon } from '../ui/Icon'
+import { OpenInSite } from '../ui/OpenInSite'
 import { Progress } from '../ui/Progress'
 import { toast, toastError } from '../ui/Toast'
 import { tipProps } from '../ui/Tooltip'
@@ -150,7 +151,10 @@ function Result({ ctx, sets, fight }: { ctx: PaneCtx; sets: BagSet[]; fight: Fig
   return (
     <div className="result">
       {swaps.length === 0 ? (
-        <div className="muted">What you wear now is the best set from your bags for this fight.</div>
+        <>
+          <div className="muted">What you wear now is the best set from your bags for this fight.</div>
+          <div><OpenInSite charKey={ctx.char.key} group={ctx.spec.group} fightId={fight.id} /></div>
+        </>
       ) : (
         <>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
@@ -171,6 +175,7 @@ function Result({ ctx, sets, fight }: { ctx: PaneCtx; sets: BagSet[]; fight: Fig
           ))}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn gold" type="button" onClick={equip} disabled={sending}>{sending ? 'Sending…' : 'Make a set in game'}</button>
+            <OpenInSite charKey={ctx.char.key} group={ctx.spec.group} fightId={fight.id} swaps={swaps} />
           </div>
         </>
       )}
@@ -188,6 +193,7 @@ function Result({ ctx, sets, fight }: { ctx: PaneCtx; sets: BagSet[]; fight: Fig
                   {set.tie && <span className="muted small"> · tied with the top set</span>}
                 </span>
                 <span className={`d ${set.delta > 0 ? 'pos' : set.delta < 0 ? 'neg' : 'muted'}`}>{signed1(set.delta)}</span>
+                <OpenInSite charKey={ctx.char.key} group={ctx.spec.group} fightId={fight.id} swaps={sw} compact />
               </div>
             )
           })}
