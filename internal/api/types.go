@@ -156,7 +156,14 @@ type Fight struct {
 	Estimated bool    `json:"estimated"` // The level, type or length is a guess.
 	Adds      string  `json:"adds"`      // The adds a raid boss brings, such as "21 Treant"; the sim does not fight them.
 	RaidSize  int32   `json:"raidSize"`  // 40, 20 or 10 for a raid boss; 0 otherwise.
-	Kills     int32   `json:"kills"`     // How many logged kills the length is the median of; 0 when not from logs.
+	Enemies   []Enemy `json:"enemies"`   // The targets the sim fights at once, the first the main one; empty for one target of Level and MobType.
+	Damage    string  `json:"damage"`    // Where the raid's damage goes in real kills, such as "boss 74%, Treants 26% (Elemental)".
+}
+
+type Enemy struct {
+	Name    string `json:"name"`
+	MobType string `json:"mobType"`
+	Level   int32  `json:"level"`
 }
 
 type FightGroup struct {

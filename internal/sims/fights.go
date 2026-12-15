@@ -224,18 +224,26 @@ func Encounter(base *proto.Encounter, f api.Fight) *proto.Encounter {
 	if len(enc.Targets) == 0 || f.ID == DefaultFight {
 		return enc
 	}
+	enemies := f.Enemies
+	if len(enemies) == 0 {
+		for i := int32(0); i < max(f.Targets, 1); i++ {
+			name := f.Name
+			if i > 0 {
+				name = fmt.Sprintf("%s %d", f.Name, i+1)
+			}
+			enemies = append(enemies, api.Enemy{Name: name, MobType: f.MobType, Level: f.Level})
+		}
+	}
 	template := enc.Targets[0]
 	enc.Targets = nil
-	for i := int32(0); i < max(f.Targets, 1); i++ {
+	for _, e := range enemies {
 		t := googleProto.Clone(template).(*proto.Target)
-		if f.Level > 0 {
-			t.Level = f.Level
+		t.Name = e.Name
+		if e.Level > 0 {
+			t.Level = e.Level
 		}
-		if mt, ok := mobTypes[f.MobType]; ok {
+		if mt, ok := mobTypes[e.MobType]; ok {
 			t.MobType = mt
-		}
-		if i > 0 {
-			t.Name = fmt.Sprintf("%s %d", t.Name, i+1)
 		}
 		enc.Targets = append(enc.Targets, t)
 	}

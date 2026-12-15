@@ -222,7 +222,7 @@ function specOf(key: string, group: number): Spec {
 // ----- fights -----
 
 const fight = (id: string, name: string, icon: string, group: string, level: number, mobType: string, targets: number, duration: number, estimated = false): Fight => ({
-  id, name, icon, group, level, mobType, targets, duration, estimated, adds: '', raidSize: 0, kills: 0,
+  id, name, icon, group, level, mobType, targets, duration, estimated, adds: '', raidSize: 0, enemies: null, damage: '',
 })
 const FIGHTS: FightGroup[] = [
   { name: "The Shaper's Terrace", icon: 'ability_hunter_pet_tallstrider', fights: [

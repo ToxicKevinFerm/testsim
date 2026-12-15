@@ -17,20 +17,17 @@ import (
 var raidsJSON []byte
 
 type raidEncounter struct {
-	Encounter        int32   `json:"encounter"`
-	Name             string  `json:"name"`
-	Raid             string  `json:"raid"`
-	ZoneID           int32   `json:"zoneId"`
-	RaidSize         int32   `json:"raidSize"`
-	NpcIDs           []int32 `json:"npcIds"`
-	Level            int32   `json:"level"`
-	MobType          string  `json:"mobType"`
-	MobTypeEstimated bool    `json:"mobTypeEstimated"`
-	Targets          int32   `json:"targets"`
-	Health           int64   `json:"health"`
-	Adds             string  `json:"adds"`
-	Duration         float64 `json:"duration"`
-	Kills            int32   `json:"kills"`
+	Encounter int32       `json:"encounter"`
+	Name      string      `json:"name"`
+	Raid      string      `json:"raid"`
+	ZoneID    int32       `json:"zoneId"`
+	RaidSize  int32       `json:"raidSize"`
+	NpcIDs    []int32     `json:"npcIds"`
+	Enemies   []api.Enemy `json:"enemies"`
+	Health    int64       `json:"health"`
+	Damage    string      `json:"damage"`
+	Adds      string      `json:"adds"`
+	Duration  float64     `json:"duration"`
 }
 
 var raidIcons = map[int32]string{16597: "inv_misc_head_dragon_green", 16871: "spell_shadow_raisedead", 2159: "inv_misc_head_dragon_01"}
@@ -68,14 +65,11 @@ func readRaids() []*Instance {
 			add(db.DropsByNPC[id])
 		}
 		add(db.DropsByName[fmt.Sprintf("%d/%s", e.ZoneID, e.Name)])
-		mobType := e.MobType
-		if mobType == "" {
-			mobType = "Unknown"
-		}
+		main := e.Enemies[0]
 		b := &Boss{NpcID: e.NpcIDs[0], Name: e.Name, Loot: loot, Fight: api.Fight{
-			ID: fmt.Sprintf("raid/%d", e.Encounter), Name: e.Name, Group: e.Raid, Level: e.Level, MobType: mobType,
-			Targets: max(e.Targets, 1), Duration: e.Duration, Estimated: e.MobTypeEstimated, Adds: e.Adds,
-			RaidSize: e.RaidSize, Kills: e.Kills,
+			ID: fmt.Sprintf("raid/%d", e.Encounter), Name: e.Name, Group: e.Raid, Level: main.Level, MobType: main.MobType,
+			Targets: int32(len(e.Enemies)), Duration: e.Duration, Adds: e.Adds, RaidSize: e.RaidSize,
+			Enemies: e.Enemies, Damage: e.Damage,
 		}}
 		b.Fight.Icon = bossIcon(b, inst)
 		inst.Bosses = append(inst.Bosses, b)

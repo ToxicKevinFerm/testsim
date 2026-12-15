@@ -143,7 +143,14 @@ export interface Fight {
   estimated: boolean
   adds: string
   raidSize: number
-  kills: number
+  enemies: Enemy[] | null
+  damage: string
+}
+
+export interface Enemy {
+  name: string
+  mobType: string
+  level: number
 }
 
 export interface FightGroup {

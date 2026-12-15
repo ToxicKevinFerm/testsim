@@ -1,5 +1,5 @@
 {
- "source": "Warcraft Logs (forever), top-100 DPS ranking kills, read 2026-12-15",
+ "source": "Warcraft Logs (forever) 2026-12-15: levels, health, loot NPCs and adds from top-100 DPS ranking kills; kill lengths, creature types and damage split from the user's table",
  "encounters": [
   {
    "encounter": 3341,
@@ -10,14 +10,17 @@
    "npcIds": [
     249787
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Anara Chillwind",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
    "health": 1287725,
+   "damage": "boss 100%",
    "adds": "",
-   "duration": 131.7,
-   "kills": 91
+   "duration": 112
   },
   {
    "encounter": 3338,
@@ -28,14 +31,38 @@
    "npcIds": [
     250070
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Old Gloomlurker",
+     "mobType": "Elemental",
+     "level": 63
+    }
+   ],
    "health": 1428900,
+   "damage": "boss 87%, adds 13%",
    "adds": "3 Mist-Forgotten Horror",
-   "duration": 149.1,
-   "kills": 78
+   "duration": 136
+  },
+  {
+   "encounter": 3344,
+   "name": "Ancient of Decay",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250076
+   ],
+   "enemies": [
+    {
+     "name": "Ancient of Decay",
+     "mobType": "Elemental",
+     "level": 63
+    }
+   ],
+   "health": 1976588,
+   "damage": "boss 100%",
+   "adds": "",
+   "duration": 173
   },
   {
    "encounter": 3345,
@@ -47,50 +74,22 @@
     250075,
     254472
    ],
-   "level": 63,
-   "mobType": "Demon",
-   "mobTypeEstimated": true,
-   "targets": 2,
+   "enemies": [
+    {
+     "name": "Gharalis the Abyssal",
+     "mobType": "Undead",
+     "level": 63
+    },
+    {
+     "name": "Kathris",
+     "mobType": "Undead",
+     "level": 63
+    }
+   ],
    "health": 600138,
+   "damage": "boss 76%, Kathris 24%",
    "adds": "",
-   "duration": 176.2,
-   "kills": 95
-  },
-  {
-   "encounter": 3337,
-   "name": "Bandalar, Summit Guardian",
-   "raid": "Hyjal Summit",
-   "zoneId": 16597,
-   "raidSize": 20,
-   "npcIds": [
-    249790
-   ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
-   "health": 1881385,
-   "adds": "21 Treant",
-   "duration": 180.7,
-   "kills": 93
-  },
-  {
-   "encounter": 3344,
-   "name": "Ancient of Decay",
-   "raid": "Hyjal Summit",
-   "zoneId": 16597,
-   "raidSize": 20,
-   "npcIds": [
-    250076
-   ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
-   "health": 1976588,
-   "adds": "",
-   "duration": 188.2,
-   "kills": 90
+   "duration": 173
   },
   {
    "encounter": 3346,
@@ -101,32 +100,38 @@
    "npcIds": [
     250077
    ],
-   "level": 63,
-   "mobType": "Undead",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Kathris",
+     "mobType": "Undead",
+     "level": 63
+    }
+   ],
    "health": 4488750,
+   "damage": "boss 100%",
    "adds": "",
-   "duration": 205.8,
-   "kills": 87
+   "duration": 173
   },
   {
-   "encounter": 3343,
-   "name": "Tracker Stillwind",
+   "encounter": 3337,
+   "name": "Bandalar, Summit Guardian",
    "raid": "Hyjal Summit",
    "zoneId": 16597,
    "raidSize": 20,
    "npcIds": [
-    250074
+    249790
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
-   "health": 2305292,
-   "adds": "",
-   "duration": 243.2,
-   "kills": 88
+   "enemies": [
+    {
+     "name": "Bandalar, Summit Guardian",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
+   "health": 1881385,
+   "damage": "boss 74%, Treants 26% (Elemental)",
+   "adds": "21 Treant",
+   "duration": 177
   },
   {
    "encounter": 3340,
@@ -138,14 +143,43 @@
     250071,
     257638
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 2,
+   "enemies": [
+    {
+     "name": "Stormwraith",
+     "mobType": "Beast",
+     "level": 63
+    },
+    {
+     "name": "Sylvestris Dusksong",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
    "health": 2829222,
+   "damage": "Stormwraith 53%, Sylvestris 47%",
    "adds": "",
-   "duration": 262.5,
-   "kills": 85
+   "duration": 228
+  },
+  {
+   "encounter": 3343,
+   "name": "Tracker Stillwind",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250074
+   ],
+   "enemies": [
+    {
+     "name": "Tracker Stillwind",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
+   "health": 2305292,
+   "damage": "boss 100%",
+   "adds": "",
+   "duration": 241
   },
   {
    "encounter": 3348,
@@ -156,14 +190,73 @@
    "npcIds": [
     250078
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Nythus the Dreambound",
+     "mobType": "Dragonkin",
+     "level": 63
+    }
+   ],
    "health": 3332195,
+   "damage": "boss 87%, Crushing Bramble 13%",
    "adds": "25 Crushing Bramble",
-   "duration": 284.4,
-   "kills": 77
+   "duration": 264
+  },
+  {
+   "encounter": 3339,
+   "name": "Time-Lost Battalion",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    250080,
+    250081,
+    261790
+   ],
+   "enemies": [
+    {
+     "name": "Vaelorian",
+     "mobType": "Humanoid",
+     "level": 63
+    },
+    {
+     "name": "Basaltus",
+     "mobType": "Giant",
+     "level": 63
+    },
+    {
+     "name": "Astraea",
+     "mobType": "Dragonkin",
+     "level": 63
+    }
+   ],
+   "health": 881155,
+   "damage": "three bosses at about a third each",
+   "adds": "5 Archer, 4 Treant Sapling",
+   "duration": 268
+  },
+  {
+   "encounter": 3342,
+   "name": "Elder Minderel",
+   "raid": "Hyjal Summit",
+   "zoneId": 16597,
+   "raidSize": 20,
+   "npcIds": [
+    253861,
+    254160,
+    254161
+   ],
+   "enemies": [
+    {
+     "name": "Elder Minderel",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
+   "health": 1428900,
+   "damage": "boss 51%, 5 adds about 8-11% each (partly Beast)",
+   "adds": "23 Blackthorne Sentinel, 14 Druid of the Talon, 4 Druid of the Claw",
+   "duration": 271
   },
   {
    "encounter": 3347,
@@ -177,54 +270,17 @@
     250084,
     250085
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Elder Sendariel",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
    "health": 2500575,
+   "damage": "Treants 46% (Elemental), Sendariel 38%, other council 15%",
    "adds": "36 Treant",
-   "duration": 296.0,
-   "kills": 26
-  },
-  {
-   "encounter": 3339,
-   "name": "Time-Lost Battalion",
-   "raid": "Hyjal Summit",
-   "zoneId": 16597,
-   "raidSize": 20,
-   "npcIds": [
-    250080,
-    250081,
-    261790
-   ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 3,
-   "health": 881155,
-   "adds": "5 Archer, 4 Treant Sapling",
-   "duration": 312.8,
-   "kills": 92
-  },
-  {
-   "encounter": 3342,
-   "name": "Elder Minderel",
-   "raid": "Hyjal Summit",
-   "zoneId": 16597,
-   "raidSize": 20,
-   "npcIds": [
-    253861,
-    254160,
-    254161
-   ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 3,
-   "health": 1428900,
-   "adds": "23 Blackthorne Sentinel, 14 Druid of the Talon, 4 Druid of the Claw",
-   "duration": 316.2,
-   "kills": 78
+   "duration": 280
   },
   {
    "encounter": 3349,
@@ -235,14 +291,17 @@
    "npcIds": [
     250079
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Valdrus Blackthorne",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
    "health": 3981868,
+   "damage": "boss 80%, Wild Spirit 17%",
    "adds": "15 Silken Tomb",
-   "duration": 466.4,
-   "kills": 48
+   "duration": 409
   },
   {
    "encounter": 251084,
@@ -253,32 +312,17 @@
    "npcIds": [
     10184
    ],
-   "level": 63,
-   "mobType": "Dragonkin",
-   "mobTypeEstimated": false,
-   "targets": 1,
-   "health": 6044247,
-   "adds": "167 Onyxian Whelp",
-   "duration": 598.4,
-   "kills": 84
-  },
-  {
-   "encounter": 3491,
-   "name": "Chillhowl",
-   "raid": "The Barrow Deeps",
-   "zoneId": 16871,
-   "raidSize": 10,
-   "npcIds": [
-    259867
+   "enemies": [
+    {
+     "name": "Onyxia",
+     "mobType": "Dragonkin",
+     "level": 63
+    }
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
-   "health": 623953,
-   "adds": "",
-   "duration": 137.2,
-   "kills": 98
+   "health": 6044247,
+   "damage": "boss 57%, whelps 33%, Lair Guards 9%",
+   "adds": "167 Onyxian Whelp",
+   "duration": 663
   },
   {
    "encounter": 3483,
@@ -289,14 +333,38 @@
    "npcIds": [
     259866
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Well of Sorrow",
+     "mobType": "Elemental",
+     "level": 63
+    }
+   ],
    "health": 842098,
+   "damage": "boss 90%, Corrupted Tear 10%",
    "adds": "15 Corrupted Tear",
-   "duration": 169.9,
-   "kills": 99
+   "duration": 127
+  },
+  {
+   "encounter": 3491,
+   "name": "Chillhowl",
+   "raid": "The Barrow Deeps",
+   "zoneId": 16871,
+   "raidSize": 10,
+   "npcIds": [
+    259867
+   ],
+   "enemies": [
+    {
+     "name": "Chillhowl",
+     "mobType": "Beast",
+     "level": 63
+    }
+   ],
+   "health": 623953,
+   "damage": "boss 100%",
+   "adds": "",
+   "duration": 133
   },
   {
    "encounter": 3486,
@@ -307,14 +375,17 @@
    "npcIds": [
     259904
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Elder Tangleclaw",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
    "health": 714450,
+   "damage": "boss 66%, Raging Rumbler 18%, totems 16% (Elemental)",
    "adds": "36 Raging Rumbler, 3 Earth Totem",
-   "duration": 172.2,
-   "kills": 91
+   "duration": 154
   },
   {
    "encounter": 3489,
@@ -326,14 +397,22 @@
     259902,
     271308
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 2,
+   "enemies": [
+    {
+     "name": "Broodweaver Arrax",
+     "mobType": "Beast",
+     "level": 63
+    },
+    {
+     "name": "Khalith the Dreadspinner",
+     "mobType": "Beast",
+     "level": 63
+    }
+   ],
    "health": 342936,
+   "damage": "Broodweaver Arrax 60%, Khalith 40%",
    "adds": "",
-   "duration": 175.9,
-   "kills": 93
+   "duration": 156
   },
   {
    "encounter": 3484,
@@ -344,14 +423,17 @@
    "npcIds": [
     259907
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Amethrax",
+     "mobType": "Giant",
+     "level": 63
+    }
+   ],
    "health": 857340,
+   "damage": "boss 100%",
    "adds": "",
-   "duration": 177.3,
-   "kills": 100
+   "duration": 169
   },
   {
    "encounter": 3487,
@@ -362,14 +444,17 @@
    "npcIds": [
     259911
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 1,
+   "enemies": [
+    {
+     "name": "Del'lynar Songwood",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
    "health": 833525,
+   "damage": "boss 100%",
    "adds": "",
-   "duration": 220.3,
-   "kills": 5
+   "duration": 220
   },
   {
    "encounter": 3485,
@@ -381,14 +466,22 @@
     259905,
     259906
    ],
-   "level": 63,
-   "mobType": "Undead",
-   "mobTypeEstimated": true,
-   "targets": 2,
+   "enemies": [
+    {
+     "name": "Ravus",
+     "mobType": "Demon",
+     "level": 63
+    },
+    {
+     "name": "Darlissa",
+     "mobType": "Demon",
+     "level": 63
+    }
+   ],
    "health": 971652,
+   "damage": "about 50/50 between the two",
    "adds": "",
-   "duration": 310.2,
-   "kills": 5
+   "duration": 260
   },
   {
    "encounter": 3490,
@@ -400,14 +493,22 @@
     259912,
     261108
    ],
-   "level": 63,
-   "mobType": "Unknown",
-   "mobTypeEstimated": true,
-   "targets": 2,
+   "enemies": [
+    {
+     "name": "Sonya Darkhallow",
+     "mobType": "Humanoid",
+     "level": 63
+    },
+    {
+     "name": "Avatar of Vengeance",
+     "mobType": "Humanoid",
+     "level": 63
+    }
+   ],
    "health": 1000000,
+   "damage": "boss 77%, Avatar 23%",
    "adds": "",
-   "duration": 361.5,
-   "kills": 1
+   "duration": 361
   }
  ]
 }

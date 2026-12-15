@@ -130,3 +130,35 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 		}
 	}
 }
+
+func TestRaidEncounters(t *testing.T) {
+	cat := NewCatalog("")
+	f, ok := cat.Fight("raid/3339")
+	if !ok {
+		t.Fatal("no Time-Lost Battalion")
+	}
+	enc := Encounter(BaseEncounter(simdata.Defaults(proto.Spec_SpecHunter).Settings), f)
+	want := []proto.MobType{proto.MobType_MobTypeHumanoid, proto.MobType_MobTypeGiant, proto.MobType_MobTypeDragonkin}
+	if len(enc.Targets) != 3 || enc.Duration != 268 {
+		t.Fatalf("targets %d, duration %v", len(enc.Targets), enc.Duration)
+	}
+	for i, tg := range enc.Targets {
+		if tg.MobType != want[i] || tg.Level != 63 {
+			t.Errorf("target %d: %s %v level %d", i, tg.Name, tg.MobType, tg.Level)
+		}
+	}
+	if ony, _ := cat.Fight("raid/251084"); len(ony.Enemies) != 1 || ony.MobType != "Dragonkin" || ony.RaidSize != 40 {
+		t.Fatalf("Onyxia: %+v", ony)
+	}
+	e := exportOf(t, "sv_weave")
+	g, _ := ReadGroup(e, 1)
+	s, _, _ := Settings(e, g, g.Playstyle("sv_weave"))
+	for _, id := range []string{"raid/3484", "raid/3489"} {
+		f, _ := cat.Fight(id)
+		res, err := QuickSim(s, g.Spec, f, "Weave")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("%s (%d targets, %s): %.1f DPS", f.Name, len(f.Enemies), f.MobType, res.DPS)
+	}
+}

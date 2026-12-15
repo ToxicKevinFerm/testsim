@@ -91,13 +91,17 @@ function FightInfo({ f }: { f: Fight }) {
   return (
     <div className="fightinfo">
       <span><b>{f.name}</b></span>
-      {f.mobType && f.mobType !== 'Unknown' && <span>{f.mobType}</span>}
+      {(f.enemies ?? []).length > 1 ? (
+        <span>{f.enemies!.map((e) => `${e.name} (${e.mobType})`).join(' + ')}</span>
+      ) : (
+        f.mobType && f.mobType !== 'Unknown' && <span>{f.mobType}</span>
+      )}
       {f.level > 0 && <span>Level {f.level}</span>}
-      <span>{targetsText(f)}</span>
+      {(f.enemies ?? []).length <= 1 && <span>{targetsText(f)}</span>}
       {f.raidSize > 0 && <span>{f.raidSize}-player</span>}
-      <span>About {mmss(f.duration)}{f.kills > 0 ? ` (median of ${fmt(f.kills)} logged kills)` : ''}</span>
-      {f.adds && <span>Adds not simmed: {f.adds}</span>}
-      {f.estimated && <span className="est">{f.kills > 0 ? 'Creature type estimated' : 'Level, type or length estimated'}</span>}
+      <span>About {mmss(f.duration)}</span>
+      {f.damage && <span>Damage in real kills: {f.damage}</span>}
+      {f.estimated && <span className="est">Level, type or length estimated</span>}
     </div>
   )
 }
