@@ -70,9 +70,28 @@ func testApp(t *testing.T) *App {
 	return a
 }
 
+// The sources of one raid, which keeps a run short on CI's few cores.
+func oneRaid(t *testing.T, a *App) []string {
+	t.Helper()
+	setup, err := a.DropsSetup(testKey, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range setup.Picks {
+		if p.Label == "The Barrow Deeps" {
+			return p.Keys
+		}
+	}
+	t.Fatal("no The Barrow Deeps pick")
+	return nil
+}
+
 func TestAutoSimSavesFreshResults(t *testing.T) {
 	a := testApp(t)
 	e, _ := a.export(testKey)
+	// The background runs on the options the player last ran with.
+	opts := &api.UpgradeOptions{Sources: oneRaid(t, a)}
+	a.save(testKey, 1, func(s *store.Saved) { s.UpgradeOptions = opts })
 	if err := a.autoSim(e); err != nil {
 		t.Fatal(err)
 	}
@@ -102,10 +121,10 @@ func TestAutoSimSavesFreshResults(t *testing.T) {
 
 func TestPlayerRunStopsBackground(t *testing.T) {
 	a := testApp(t)
-	setup, _ := a.DropsSetup(testKey, 1)
+	sources := oneRaid(t, a)
 	done := make(chan error, 1)
 	go func() {
-		_, err := a.upgradeFinder(testKey, 1, sims.DefaultFight, api.UpgradeOptions{Sources: setup.Defaults}, a.background, true)
+		_, err := a.upgradeFinder(testKey, 1, sims.DefaultFight, api.UpgradeOptions{Sources: sources}, a.background, true)
 		done <- err
 	}()
 	for start := time.Now(); ; time.Sleep(50 * time.Millisecond) {

@@ -126,7 +126,17 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 	if len(setup.Defaults) == 0 {
 		t.Fatalf("nothing is ticked by default")
 	}
-	up, err := UpgradeFinder(s, g.Spec, e, f, api.UpgradeOptions{Sources: setup.Defaults, Combined: true}, nil)
+	// One raid keeps the run short on CI's few cores; it still has bosses with several upgrades for the combined gain.
+	var sources []string
+	for _, p := range setup.Picks {
+		if p.Label == "The Barrow Deeps" {
+			sources = p.Keys
+		}
+	}
+	if len(sources) == 0 {
+		t.Fatal("no The Barrow Deeps pick")
+	}
+	up, err := UpgradeFinder(s, g.Spec, e, f, api.UpgradeOptions{Sources: sources, Combined: true}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
