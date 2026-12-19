@@ -18,13 +18,23 @@ Results go back to the game too: item tooltips show what an item adds, and `/wsl
 
 The sim is [wowsims/forever](https://github.com/wowsims/forever), built in as a Go library and run on every core.
 
-## Upgrade Finder
+## A look at it
 
-A level 60 Survival hunter in the preset raid gear, simmed against the 3 minute boss with the raids and
-Leatherworking ticked (the defaults at 60) and Calculate combined gain on.
+The screenshots are of a level 60 Orc Survival hunter in the preset raid gear, with Leatherworking, a few raid drops
+and pre-raid pieces in the bags, simmed against the 3 minute boss.
 
-Each source is a card with every drop's gain in the character's gear; Farm first weighs a boss's upgrades against its
-whole loot table, and Together is what the boss's upgrades add worn at once:
+### The character pane
+
+The gear with the Upgrade Finder's best gain on each slot, the key stats with the hit cap, every way to play the spec
+simmed with the character's own talents and gear, and the talent trees:
+
+![The character pane](docs/screenshots/character.png)
+
+### Upgrade Finder
+
+The raids and Leatherworking ticked (the defaults at 60), with Calculate combined gain on. Each source is a card with
+every drop's gain in the character's gear; Farm first weighs a boss's upgrades against its whole loot table, and
+Together is what the boss's upgrades add worn at once:
 
 ![The Upgrade Finder's sources view](docs/screenshots/upgrade-finder.png)
 
@@ -38,6 +48,19 @@ one boss. Choose items takes single items out, by name, source, zone, armor type
 ![Where to look](docs/screenshots/upgrade-finder-sources.png)
 
 ![Choose items](docs/screenshots/upgrade-finder-items-dialog.png)
+
+### Best in Bags
+
+The best set from the bags, bank and gear for the fight, the swaps it makes, and the runners-up. Make a set in game
+puts it on with `/wsl equip` after the next /reload:
+
+![Best in Bags](docs/screenshots/best-in-bags.png)
+
+### Quick Sim
+
+A damage meter of what the character wears against the fight, with when it runs out of mana and the hit cap:
+
+![Quick Sim](docs/screenshots/quick-sim.png)
 
 ## How it fits together
 
