@@ -3,6 +3,8 @@
 package sims
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
 	"sort"
 	"strings"
@@ -218,4 +220,34 @@ func BaseEncounter(s *proto.IndividualSimSettings) *proto.Encounter {
 		Duration: 180, DurationVariation: 5, ExecuteProportion_20: 0.2, ExecuteProportion_35: 0.35,
 		Targets: []*proto.Target{target},
 	}
+}
+
+// What a run's result depends on from the export, each as a short hash, so a saved result can tell it is stale: the
+// gear (with the level, race and professions it is worn under), the bags and bank, and the talents with the playstyle.
+func Fingerprints(e *character.Export, g *Group, ps *Playstyle) (gear, bags, talents string) {
+	var gl []string
+	for slot, it := range e.Equipped {
+		gl = append(gl, fmt.Sprintf("%d:%d:%d:%d", slot, it.ID, it.Enchant, it.Suffix))
+	}
+	for _, p := range e.Professions {
+		gl = append(gl, fmt.Sprintf("p%d", p.SkillLine))
+	}
+	gl = append(gl, fmt.Sprintf("l%d", e.Level), "r"+e.Race)
+	var bl []string
+	for _, entries := range [][]character.BagEntry{e.Bags, e.Bank} {
+		for _, b := range entries {
+			bl = append(bl, fmt.Sprintf("%d:%d:%d", b.Item.ID, b.Item.Enchant, b.Item.Suffix))
+		}
+	}
+	id := ""
+	if ps != nil {
+		id = ps.ID
+	}
+	return hashOf(gl), hashOf(bl), hashOf([]string{g.Talents, id})
+}
+
+func hashOf(parts []string) string {
+	sort.Strings(parts)
+	sum := sha1.Sum([]byte(strings.Join(parts, "|")))
+	return hex.EncodeToString(sum[:6])
 }

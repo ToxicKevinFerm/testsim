@@ -84,20 +84,45 @@ type itemKey struct{ id, suffix int32 }
 
 func keyOf(it *proto.ItemSpec) itemKey { return itemKey{it.GetId(), it.GetRandomSuffix()} }
 
+// What a caller hears from a run: how far it is, and the id a bulk run goes under, which simsignals.AbortById stops.
+// A nil Hooks, or a nil field, hears nothing.
+type Hooks struct {
+	Progress func(float64)
+	Started  func(requestID string)
+}
+
+func (h *Hooks) progress(f float64) {
+	if h != nil && h.Progress != nil {
+		h.Progress(f)
+	}
+}
+
+func (h *Hooks) started(id string) {
+	if h != nil && h.Started != nil {
+		h.Started(id)
+	}
+}
+
+// The hooks with progress scaled into [from, from+share] of the whole.
+func (h *Hooks) part(from, share float64) *Hooks {
+	return &Hooks{Progress: func(f float64) { h.progress(from + f*share) }, Started: func(id string) { h.started(id) }}
+}
+
 // Runs the bulk sim on the candidates (or the settings' single changes when there are none) and returns its result.
-// progress, when not nil, hears the run's fraction done.
-func runBulk(req *proto.BulkSimRequest, progress func(float64)) (*proto.BulkSimResult, error) {
+func runBulk(req *proto.BulkSimRequest, h *Hooks) (*proto.BulkSimResult, error) {
 	if err := bulk.EnsureBulkSimCandidatesGenerated(req); err != nil {
 		return nil, err
 	}
 	ch := make(chan *proto.ProgressMetrics, 64)
 	bulk.BulkSimAsync(req, ch, req.RequestId)
+	// BulkSimAsync has registered the id by the time it returns.
+	h.started(req.RequestId)
 	var result *proto.BulkSimResult
 	for p := range ch {
 		if p.FinalBulkSimResult != nil {
 			result = p.FinalBulkSimResult
-		} else if progress != nil && p.TotalIterations > 0 {
-			progress(min(1, float64(p.CompletedIterations)/float64(p.TotalIterations)))
+		} else if p.TotalIterations > 0 {
+			h.progress(min(1, float64(p.CompletedIterations)/float64(p.TotalIterations)))
 		}
 	}
 	if result == nil {
@@ -117,11 +142,8 @@ type simmedItem struct {
 }
 
 // Sims every item the chosen sources give that the character could wear, one at a time in its gear, and groups the
-// gains by source. progress, when not nil, hears the fraction done.
-func UpgradeFinder(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Export, f api.Fight, opts api.UpgradeOptions, progress func(float64)) (*api.UpgradeResult, error) {
-	if progress == nil {
-		progress = func(float64) {}
-	}
+// gains by source.
+func UpgradeFinder(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Export, f api.Fight, opts api.UpgradeOptions, h *Hooks) (*api.UpgradeResult, error) {
 	// The combined gain's run is short beside the first: it gets the bar's last tenth.
 	share := 1.0
 	if opts.Combined {
@@ -203,7 +225,7 @@ func UpgradeFinder(s *proto.IndividualSimSettings, spec proto.Spec, e *character
 	for _, c := range req.Candidates {
 		gearOf[c.Index] = c.Gear
 	}
-	res, err := runBulk(req, func(f float64) { progress(f * share) })
+	res, err := runBulk(req, h.part(0, share))
 	if err != nil {
 		return nil, err
 	}
@@ -376,7 +398,7 @@ func UpgradeFinder(s *proto.IndividualSimSettings, spec proto.Spec, e *character
 	}
 
 	if opts.Combined {
-		if err := combinedGains(req, ordered, metric, func(f float64) { progress(share + f*(1-share)) }); err != nil {
+		if err := combinedGains(req, ordered, metric, h.part(share, 1-share)); err != nil {
 			return nil, err
 		}
 	}
@@ -518,7 +540,7 @@ func combinedSet(base *proto.EquipmentSpec, c *sourceCard) (gear *proto.Equipmen
 
 // Sims each card's upgrades worn together, for every card with two or more that fit, in one more run against the worn
 // gear.
-func combinedGains(req *proto.BulkSimRequest, cards []*sourceCard, metric string, progress func(float64)) error {
+func combinedGains(req *proto.BulkSimRequest, cards []*sourceCard, metric string, h *Hooks) error {
 	db := gamedb.Get()
 	base := req.BaseRequest.Raid.Parties[0].Players[0].Equipment
 	type set struct {
@@ -555,7 +577,7 @@ func combinedGains(req *proto.BulkSimRequest, cards []*sourceCard, metric string
 	if len(sets) == 0 {
 		return nil
 	}
-	res, err := runBulk(next, progress)
+	res, err := runBulk(next, h)
 	if err != nil {
 		return err
 	}

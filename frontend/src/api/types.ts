@@ -11,6 +11,8 @@ export interface Status {
   inboxPending: boolean
   busy: string
   progress: number // 0..1 of the sim running now, when it reports it.
+  background: boolean // The sim running now runs on its own after an export; a Run click stops it.
+  savedAt: number // Unix milliseconds of the last result saved, so an open pane refetches it.
   version: string
   simVersion: string
 }
@@ -360,4 +362,28 @@ export interface Update {
   progress: number
   ready: boolean
   error: string
+}
+
+// What a saved result was simmed on, and why it no longer matches the character, if it does not.
+export interface RunInfo {
+  at: number // Unix seconds.
+  fight: string
+  auto: boolean // Simmed in the background after an export.
+  stale: '' | 'gear' | 'bags' | 'talents' | 'fight'
+}
+
+// A spec group's shared fight, each tool's last result and the options the player last ran it with.
+export interface Saved {
+  fight: string
+  upgradeOptions: UpgradeOptions | null
+  topGearOptions: TopGearOptions | null
+  pasted: string[] | null
+  quick: QuickSimResult | null
+  quickRun: RunInfo | null
+  upgrades: UpgradeResult | null
+  upgradesRun: RunInfo | null
+  topGear: TopGearResult | null
+  topGearRun: RunInfo | null
+  talents: TalentCompare | null
+  talentsRun: RunInfo | null
 }

@@ -5,7 +5,8 @@ import { classColor, className, playstyleName, pointsText } from '../lib/format'
 import { go, TABS, type TabId } from '../lib/route'
 import { Icon } from '../ui/Icon'
 import { toastError } from '../ui/Toast'
-import { emptyTools, type PaneCtx, type SimTool, type Tools } from './ctx'
+import { emptyTools, practiceFight, withSaved, type PaneCtx, type SimTool, type Tools } from './ctx'
+import { FightBar } from './FightSelect'
 import { CharacterTab } from './CharacterTab'
 import { UpgradesTab } from './UpgradesTab'
 import { TopGearTab } from './TopGearTab'
@@ -17,12 +18,13 @@ import iconSim from '../assets/icons/ability_whirlwind.jpg'
 
 const TAB_ICONS: Record<TabId, string> = { character: iconCharacter, upgrades: iconUpgrades, topgear: iconBags, sim: iconSim }
 
-export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: string; tab: TabId; stamp: number; onStatus: (s: Status) => void }) {
+export function CharacterScreen({ charKey, tab, stamp, savedAt, onStatus }: { charKey: string; tab: TabId; stamp: number; savedAt: number; onStatus: (s: Status) => void }) {
   const [char, setChar] = useState<Character | null>(null)
   const [error, setError] = useState('')
   const [fights, setFights] = useState<FightGroup[] | null>(null)
   const [group, setGroup] = useState<number | null>(null)
   const [tools, setTools] = useState<Record<number, Tools>>({})
+  const [fightBy, setFightBy] = useState<Record<number, string>>({})
   const charRef = useRef(char)
   charRef.current = char
 
@@ -48,6 +50,20 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
   const spec = specs.find((s) => s.group === group) ?? specs.find((s) => s.active) ?? specs[0]
   const g = spec?.group ?? 0
   const t = tools[g] ?? (fights ? emptyTools(fights) : null)
+
+  // The saved results, and on the first read the saved options, whenever an export lands or a result is saved.
+  const hasChar = !!char
+  const loadSaved = useCallback(() => {
+    if (!hasChar || !fights) return
+    api.Saved(charKey, g).then(
+      (saved) => {
+        setFightBy((all) => ({ ...all, [g]: saved.fight }))
+        setTools((all) => ({ ...all, [g]: withSaved(all[g] ?? emptyTools(fights), saved, !all[g]) }))
+      },
+      () => {},
+    )
+  }, [charKey, g, fights, hasChar])
+  useEffect(loadSaved, [loadSaved, stamp, savedAt])
 
   const patchGroup = useCallback(
     (grp: number, k: keyof Tools, v: object) =>
@@ -81,6 +97,11 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
         spec,
         fights,
         tools: t,
+        fight: fightBy[g] ?? practiceFight(fights),
+        setFight: (id) => {
+          setFightBy((all) => ({ ...all, [g]: id }))
+          api.SetFight(charKey, g, id).then(loadSaved, (e) => toastError(errorText(e)))
+        },
         patch: (k, v) => patchGroup(g, k, v),
         run: async (k: SimTool, fightId, fn) => {
           patchGroup(g, k, { running: true, fightId })
@@ -88,6 +109,7 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
             const r = await fn()
             patchGroup(g, k, { running: false, result: r })
             loadChar()
+            loadSaved()
             return r
           } catch (e) {
             patchGroup(g, k, { running: false })
@@ -137,6 +159,7 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
           </button>
         ))}
       </nav>
+      {ctx && ctx.spec.supported && <FightBar ctx={ctx} />}
       {!ctx ? (
         <div className="pane notice"><h2>No talents yet</h2><div>Log in with this character and /reload so the addon saves its talents.</div></div>
       ) : tab === 'character' ? (

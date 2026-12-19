@@ -8,7 +8,7 @@ import { Progress } from '../ui/Progress'
 import { toast, toastError } from '../ui/Toast'
 import { tipProps } from '../ui/Tooltip'
 import { fightById, type PaneCtx } from './ctx'
-import { FightSelect } from './FightSelect'
+import { RunNote } from './FightSelect'
 
 // The site's Drops mode on the character's own gear: pick where loot comes from, and each item there is simmed by
 // itself in what the character wears now. The results show the next upgrade and the source to farm for it.
@@ -61,7 +61,7 @@ export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
   }
   const find = async () => {
     const opts = { sources: [...selected], excluded: job.excluded, metric, combined: job.combined }
-    const r = await ctx.run('upgrades', job.fightId, () => api.UpgradeFinder(char.key, spec.group, job.fightId, opts))
+    const r = await ctx.run('upgrades', ctx.fight, () => api.UpgradeFinder(char.key, spec.group, ctx.fight, opts))
     if (r) toast(`Simmed ${fmt(r.checked)} items (${fmt(r.candidates)} gear sets) in ${fmt1(r.seconds)} s.`)
   }
 
@@ -93,12 +93,8 @@ export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
             </div>
           </>
         )}
-        <label className="field" style={{ marginTop: 14 }}>
-          Fight
-          <FightSelect groups={fights} value={job.fightId} onChange={(id) => ctx.patch('upgrades', { fightId: id })} />
-        </label>
         {metrics.length > 1 && (
-          <label className="field" style={{ marginTop: 10 }}>
+          <label className="field" style={{ marginTop: 14 }}>
             Rank by
             <select className="select" value={metric} onChange={(e) => ctx.patch('upgrades', { metric: e.target.value as Metric })}>
               {metrics.map((m) => <option key={m} value={m}>{METRIC_NAMES[m]}</option>)}
@@ -118,8 +114,9 @@ export function UpgradesTab({ ctx }: { ctx: PaneCtx }) {
       <div className="pane">
         <div className="row-h">
           <h2>Your next upgrade</h2>
-          <span className="muted small">Each item simmed by itself in your gear{fight ? ` · ${fight.name}` : ''}</span>
+          <span className="muted small">Each item simmed by itself in your gear{result && fight ? ` · ${fight.name}` : ''}</span>
         </div>
+        <RunNote ctx={ctx} run={job.run} running={job.running} onRun={find} />
         {!result ? (
           <div className="muted">Pick where you can get loot and press Find next upgrade.</div>
         ) : (

@@ -86,7 +86,7 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 
 | Method | Arguments | Returns |
 | --- | --- | --- |
-| `Status` | | `Status` |
+| `Status` | | `Status`: `busy` and `progress` follow the running sim, `background` says the app started it after an export, `savedAt` moves when a result is saved |
 | `SetWowDir` | `path string` | `Status` |
 | `InstallAddon` | | `Status` |
 | `Characters` | | `CharacterSummary[]` |
@@ -103,6 +103,8 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 | `TopGearSetup` | `key string, group int` | `TopGearSetup`: by slot group, the worn items, the bag and bank items and the enchants that fit, with the ones ticked by default |
 | `TopGearCount` | `key string, group int, fightId string, opts TopGearOptions` | `int`: the gear sets Top Gear would sim |
 | `TopGear` | `key string, group int, fightId string, opts TopGearOptions` | `TopGearResult`; `Status.progress` follows the run |
+| `Saved` | `key string, group int` | `Saved`: the group's fight, each tool's last result with what it ran on (`RunInfo.stale` says what changed since), and the options last run with |
+| `SetFight` | `key string, group int, fightId string` | the fight every tool of the group sims |
 | `CompareTalents` | `key string, group int, fightId string, pasted string[]` | `TalentCompare`: the gear under the other spec's, every preset build's and the pasted talents; `Status.progress` follows the run |
 | `SimLink` | `key string, group int, fightId string, swaps Swap[]` | `string`: the site's link to exactly what the app sims, with the swaps made |
 | `SendSetToGame` | `key string, name string, swaps Swap[]` | `Status` (writes the inbox) |

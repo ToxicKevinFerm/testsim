@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, errorText } from '../api/client'
 import type { BagItem, Fight, GearSet, ItemRef, Metric, Swap, TopGearOptions, TopGearSetup, TopGearSlot } from '../api/types'
-import { fmt, fmt1, mmss, quality, signed1, targetsText } from '../lib/format'
+import { fmt, fmt1, quality, signed1 } from '../lib/format'
 import { Icon } from '../ui/Icon'
 import { OpenInSite } from '../ui/OpenInSite'
 import { Progress } from '../ui/Progress'
 import { toast, toastError } from '../ui/Toast'
 import { tipProps } from '../ui/Tooltip'
 import { allFights, fightById, type PaneCtx } from './ctx'
+import { RunNote } from './FightSelect'
 
 // The site's Combinations mode on the character's own gear: every mix of what it wears and carries, each item crossed
 // with the enchants ticked for its slot, ranked against what it wears now.
@@ -18,9 +19,7 @@ const lowerFirst = (m: Metric) => m === 'dtps' || m === 'tmi'
 export function TopGearTab({ ctx }: { ctx: PaneCtx }) {
   const { char, spec, fights } = ctx
   const job = ctx.tools.topgear
-  const fight = fightById(fights, job.fightId) ?? allFights(fights)[0]
-  const [groupName, setGroupName] = useState(fight?.group ?? fights[0]?.name ?? '')
-  const shown = fights.find((g) => g.name === groupName) ?? fights[0]
+  const fight = fightById(fights, ctx.fight) ?? allFights(fights)[0]
   const [setup, setSetup] = useState<TopGearSetup | null>(null)
   const [count, setCount] = useState<number | null>(null)
   const [progress, setProgress] = useState(0)
@@ -72,28 +71,9 @@ export function TopGearTab({ ctx }: { ctx: PaneCtx }) {
 
   return (
     <>
-      <div className="pane" style={{ marginBottom: 16 }}>
-        <div className="step"><span className="n">1</span><h2>Who are you fighting?</h2></div>
-        <div className="chips" style={{ marginBottom: 12 }}>
-          {fights.map((g) => (
-            <button key={g.name} type="button" className={`chip${g.name === shown?.name ? ' on' : ''}`} onClick={() => setGroupName(g.name)}>
-              {g.name}
-            </button>
-          ))}
-        </div>
-        <div className="tiles">
-          {(shown?.fights ?? []).map((f) => (
-            <button key={f.id} type="button" className={`tile${f.id === fight?.id ? ' on' : ''}`} onClick={() => ctx.patch('topgear', { fightId: f.id })}>
-              <Icon icon={f.icon} className="lg" />
-              {f.name}
-            </button>
-          ))}
-        </div>
-        {fight && <FightInfo f={fight} />}
-      </div>
       <div className="two bags">
         <div className="pane">
-          <div className="step"><span className="n">2</span><h2>What to try</h2></div>
+          <div className="step"><span className="n">1</span><h2>What to try</h2></div>
           <div className="muted small" style={{ marginBottom: 6 }}>
             Your gear is always in. Click a bag or bank item to leave it out; tick the enchants to try on each slot.
           </div>
@@ -128,11 +108,12 @@ export function TopGearTab({ ctx }: { ctx: PaneCtx }) {
           <Progress on={job.running} value={progress} />
         </div>
         <div className="pane">
-          <div className="step"><span className="n">3</span><h2>{resultFight ? `Wear this for ${resultFight.name}` : 'Wear this'}</h2></div>
+          <div className="step"><span className="n">2</span><h2>{resultFight ? `Wear this for ${resultFight.name}` : 'Wear this'}</h2></div>
+          <RunNote ctx={ctx} run={job.run} running={job.running} onRun={find} />
           {result && resultFight ? (
             <Result ctx={ctx} sets={result.sets ?? []} fight={resultFight} metric={result.metric} />
           ) : (
-            <div className="muted">Pick the boss, then press Find best set.</div>
+            <div className="muted">Pick what to try, then press Find best set. It sims the fight above.</div>
           )}
         </div>
       </div>
@@ -173,25 +154,6 @@ function SlotRow({ s, off, onToggle, ticked, onEnchants }: { s: TopGearSlot; off
 
 // "Enchant Cloak - Agility" reads as "Agility"; an Arcanum or a kit keeps its name.
 const shortEnchant = (name: string) => name.replace(/^Enchant [^-]+ - /, '')
-
-function FightInfo({ f }: { f: Fight }) {
-  return (
-    <div className="fightinfo">
-      <span><b>{f.name}</b></span>
-      {(f.enemies ?? []).length > 1 ? (
-        <span>{f.enemies!.map((e) => `${e.name} (${e.mobType})`).join(' + ')}</span>
-      ) : (
-        f.mobType && f.mobType !== 'Unknown' && <span>{f.mobType}</span>
-      )}
-      {f.level > 0 && <span>Level {f.level}</span>}
-      {(f.enemies ?? []).length <= 1 && <span>{targetsText(f)}</span>}
-      {f.raidSize > 0 && <span>{f.raidSize}-player</span>}
-      <span>About {mmss(f.duration)}</span>
-      {f.damage && <span>Damage in real kills: {f.damage}</span>}
-      {f.estimated && <span className="est">Level, type or length estimated</span>}
-    </div>
-  )
-}
 
 function Worn({ it }: { it: ItemRef }) {
   const q = quality(it.quality)

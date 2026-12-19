@@ -13,6 +13,7 @@ import type {
   UpgradeOptions,
   Playstyle,
   QuickSimResult,
+  Saved,
   Status,
   Swap,
   UpgradeResult,
@@ -63,6 +64,8 @@ export const api = {
     call<number>('TopGearCount', key, group, fightId, opts),
   TopGear: (key: string, group: number, fightId: string, opts: TopGearOptions) =>
     call<TopGearResult>('TopGear', key, group, fightId, opts),
+  Saved: (key: string, group: number) => call<Saved>('Saved', key, group),
+  SetFight: (key: string, group: number, fightId: string) => call<null>('SetFight', key, group, fightId),
   CompareTalents: (key: string, group: number, fightId: string, pasted: string[]) =>
     call<TalentCompare>('CompareTalents', key, group, fightId, pasted),
   SendSetToGame: (key: string, name: string, swaps: Swap[]) => call<Status>('SendSetToGame', key, name, swaps),

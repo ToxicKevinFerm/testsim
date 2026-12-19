@@ -18,6 +18,34 @@ type Data struct {
 	Inbox      map[string]*InboxCharacter `json:"inbox"`      // key -> what the inbox holds for it
 	Seen       map[string]int64           `json:"seen"`       // key -> the export time the auto sims ran for
 	Rulesets   map[string]string          `json:"rulesets"`   // "region/realm" -> PvP, Normal, RP, RP-PvP or Hardcore
+	Fights     map[string]string          `json:"fights"`     // "key#group" -> the fight every tool sims
+	Saved      map[string]*Saved          `json:"saved"`      // "key#group" -> each tool's last result and options
+}
+
+// Each tool's last result for a spec group, with what it ran on, and the options the player last ran it with.
+type Saved struct {
+	UpgradeOptions *api.UpgradeOptions `json:"upgradeOptions"`
+	TopGearOptions *api.TopGearOptions `json:"topGearOptions"`
+	Pasted         []string            `json:"pasted"`
+
+	Quick       *api.QuickSimResult `json:"quick"`
+	QuickRun    *Run                `json:"quickRun"`
+	Upgrades    *api.UpgradeResult  `json:"upgrades"`
+	UpgradesRun *Run                `json:"upgradesRun"`
+	TopGear     *api.TopGearResult  `json:"topGear"`
+	TopGearRun  *Run                `json:"topGearRun"`
+	Talents     *api.TalentCompare  `json:"talents"`
+	TalentsRun  *Run                `json:"talentsRun"`
+}
+
+// What a result was simmed on: sims.Fingerprints of the export then, and the fight.
+type Run struct {
+	At      int64  `json:"at"`
+	Fight   string `json:"fight"`
+	Auto    bool   `json:"auto"` // Simmed in the background after an export.
+	Gear    string `json:"gear"`
+	Bags    string `json:"bags"`
+	Talents string `json:"talents"`
 }
 
 type Hint struct {
@@ -80,6 +108,12 @@ func (s *Store) init() {
 	}
 	if d.Rulesets == nil {
 		d.Rulesets = map[string]string{}
+	}
+	if d.Fights == nil {
+		d.Fights = map[string]string{}
+	}
+	if d.Saved == nil {
+		d.Saved = map[string]*Saved{}
 	}
 }
 

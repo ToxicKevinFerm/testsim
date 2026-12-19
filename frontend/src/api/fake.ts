@@ -14,6 +14,7 @@ import type {
   ItemRef,
   Playstyle,
   QuickSimResult,
+  Saved,
   SourceCard,
   SourceNode,
   Spec,
@@ -49,6 +50,8 @@ const status: Status = {
   inboxPending: !empty,
   busy: '',
   progress: 0,
+  background: false,
+  savedAt: 0,
   version: '0.1.0',
   simVersion: '32522a2dbc',
 }
@@ -455,6 +458,11 @@ const methods: Record<string, (...a: never[]) => unknown> = {
     return s.playstyles ?? []
   },
   UpgradeFinder: (key: string, _group: number, _fightId: string, opts: UpgradeOptions): UpgradeResult => fakeUpgrades(key, opts),
+  Saved: (): Saved => ({
+    fight: 'practice-boss', upgradeOptions: null, topGearOptions: null, pasted: null,
+    quick: null, quickRun: null, upgrades: null, upgradesRun: null, topGear: null, topGearRun: null, talents: null, talentsRun: null,
+  }),
+  SetFight: () => null,
   TopGearSetup: (key: string) => fakeTopGearSetup(find(key)),
   TopGearCount: (_key: string, _group: number, _fightId: string, opts: TopGearOptions) => 96 - opts.excluded.length * 24,
   TopGear: (key: string, _group: number, _fightId: string, opts: TopGearOptions) => fakeTopGear(find(key), opts),

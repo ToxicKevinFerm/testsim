@@ -64,7 +64,7 @@ export function App() {
       {route.screen === 'list' ? (
         <Characters stamp={stamp} status={status} onStatus={setStatus} />
       ) : (
-        <CharacterScreen key={route.key} charKey={route.key} tab={route.tab} stamp={stamp} onStatus={setStatus} />
+        <CharacterScreen key={route.key} charKey={route.key} tab={route.tab} stamp={stamp} savedAt={status?.savedAt ?? 0} onStatus={setStatus} />
       )}
       {linkOpen && status && <GameLinkDialog status={status} onStatus={setStatus} onClose={() => setLinkOpen(false)} />}
       <Tooltip />

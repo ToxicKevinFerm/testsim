@@ -1,49 +1,42 @@
 import { api } from '../api/client'
 import type { QuickSimResult } from '../api/types'
-import { fmt, fmt1, mmss, practiceFirst } from '../lib/format'
-import { FightSelect } from './FightSelect'
+import { fmt, fmt1, mmss } from '../lib/format'
+import { RunNote } from './FightSelect'
 import { OpenInSite } from '../ui/OpenInSite'
 import { Icon } from '../ui/Icon'
 import { Progress } from '../ui/Progress'
 import { toast } from '../ui/Toast'
 import { tipProps } from '../ui/Tooltip'
-import type { PaneCtx } from './ctx'
+import { fightById, type PaneCtx } from './ctx'
 
 export function SimTab({ ctx }: { ctx: PaneCtx }) {
   const { char, spec, fights } = ctx
   const job = ctx.tools.quick
   const r = job.result
-  // The practice fights as chips; every boss is in the select next to them.
-  const list = practiceFirst(fights).slice(0, 1).flatMap((g) => g.fights ?? [])
+  const fight = fightById(fights, ctx.fight)
 
   const run = async () => {
-    const res = await ctx.run('quick', job.fightId, () => api.QuickSim(char.key, spec.group, job.fightId))
+    const res = await ctx.run('quick', ctx.fight, () => api.QuickSim(char.key, spec.group, ctx.fight))
     if (res) toast(`${fmt(res.iterations)} fights in ${fmt1(res.seconds)} s.`)
   }
 
   return (
     <>
       <div className="row-h simhead">
-        <div className="chips">
-          {list.map((f) => (
-            <button key={f.id} type="button" className={`chip${f.id === job.fightId ? ' on' : ''}`} onClick={() => ctx.patch('quick', { fightId: f.id })}>
-              {f.name}
-            </button>
-          ))}
-          <FightSelect groups={fights} value={job.fightId} onChange={(id) => ctx.patch('quick', { fightId: id })} />
-        </div>
+        <h2>Quick Sim{fight ? ` · ${fight.name}` : ''}</h2>
         <div style={{ display: 'flex', gap: 8 }}>
-          <OpenInSite charKey={char.key} group={spec.group} fightId={job.fightId} />
-          <button className="btn gold" type="button" onClick={run} disabled={job.running || !job.fightId}>
-            {job.running ? 'Running…' : r ? 'Run again' : 'Run'}
+          <OpenInSite charKey={char.key} group={spec.group} fightId={ctx.fight} />
+          <button className="btn gold" type="button" onClick={run} disabled={job.running || !ctx.fight}>
+            {job.running ? 'Running…' : r && job.fightId === ctx.fight ? 'Run again' : 'Run'}
           </button>
         </div>
       </div>
       <Progress on={job.running} style={{ margin: '-6px 0 14px' }} />
+      <RunNote ctx={ctx} run={job.run} running={job.running} onRun={run} />
       {r ? <SimResult ctx={ctx} r={r} /> : (
         <div className="pane notice">
           <h2>Quick Sim</h2>
-          <div>Pick a fight and press Run. It sims what you wear with your {spec.name} talents.</div>
+          <div>Press Run. It sims what you wear with your {spec.name} talents against the fight above.</div>
         </div>
       )}
     </>

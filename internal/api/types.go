@@ -14,6 +14,8 @@ type Status struct {
 	InboxPending        bool     `json:"inboxPending"`        // The app wrote results the game has not loaded yet (no /reload since).
 	Busy                string   `json:"busy"`                // What the app is simming now, such as "Quick Sim for Vaelstrix"; "" when idle.
 	Progress            float64  `json:"progress"`            // 0..1 of the sim running now, for the sims that report it; 0 otherwise.
+	Background          bool     `json:"background"`          // The sim running now runs on its own after an export; a Run click stops it.
+	SavedAt             int64    `json:"savedAt"`             // Unix milliseconds of the last result saved, so an open pane refetches it.
 	Version             string   `json:"version"`             // The app's version.
 	SimVersion          string   `json:"simVersion"`          // The wowsims/forever commit the sim is built from.
 }
@@ -393,4 +395,28 @@ type TalentCompare struct {
 	Metric  string        `json:"metric"`
 	Builds  []TalentBuild `json:"builds"` // The character's own first, then best first.
 	Seconds float64       `json:"seconds"`
+}
+
+// What a saved result was simmed on, and why it no longer matches the character, if it does not.
+type RunInfo struct {
+	At    int64  `json:"at"`    // Unix seconds.
+	Fight string `json:"fight"` // The fight id.
+	Auto  bool   `json:"auto"`  // Simmed in the background after an export.
+	Stale string `json:"stale"` // "" while it matches; else gear, bags, talents or fight: what changed since.
+}
+
+// A spec group's shared fight, each tool's last result and the options the player last ran it with.
+type Saved struct {
+	Fight          string          `json:"fight"`
+	UpgradeOptions *UpgradeOptions `json:"upgradeOptions"`
+	TopGearOptions *TopGearOptions `json:"topGearOptions"`
+	Pasted         []string        `json:"pasted"`
+	Quick          *QuickSimResult `json:"quick"`
+	QuickRun       *RunInfo        `json:"quickRun"`
+	Upgrades       *UpgradeResult  `json:"upgrades"`
+	UpgradesRun    *RunInfo        `json:"upgradesRun"`
+	TopGear        *TopGearResult  `json:"topGear"`
+	TopGearRun     *RunInfo        `json:"topGearRun"`
+	Talents        *TalentCompare  `json:"talents"`
+	TalentsRun     *RunInfo        `json:"talentsRun"`
 }

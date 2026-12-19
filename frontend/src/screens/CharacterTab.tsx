@@ -12,8 +12,8 @@ import stageBg from '../assets/stage.jpg'
 import iconUpgrades from '../assets/icons/ability_hunter_snipershot.jpg'
 import iconBags from '../assets/icons/inv_misc_bag_06.jpg'
 import iconSim from '../assets/icons/ability_whirlwind.jpg'
-import { practiceFight, type PaneCtx } from './ctx'
-import { FightSelect } from './FightSelect'
+import { fightById, practiceFight, type PaneCtx } from './ctx'
+import { RunNote } from './FightSelect'
 
 const LEFT = ['Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist']
 const RIGHT = ['Hands', 'Waist', 'Legs', 'Feet', 'Finger 1', 'Finger 2', 'Trinket 1', 'Trinket 2']
@@ -85,7 +85,15 @@ export function CharacterTab({ ctx }: { ctx: PaneCtx }) {
           )}
         </div>
         <div className="pane">
-          <div className="row-h"><h2>Talents</h2><span className="muted small">{pointsText(spec.points)} · from your export</span></div>
+          <div className="row-h">
+            <h2>Talents</h2>
+            <span className="right">
+              <span className="muted small">{pointsText(spec.points)} · from your export</span>
+              {spec.supported && (
+                <button className="btn sm" type="button" onClick={() => document.getElementById('compare-talents')?.scrollIntoView({ behavior: 'smooth' })}>Compare talents ↓</button>
+              )}
+            </span>
+          </div>
           <Trees trees={spec.trees ?? []} />
         </div>
       </div>
@@ -117,23 +125,19 @@ function CompareTalents({ ctx }: { ctx: PaneCtx }) {
     setDraft('')
   }
   const compare = async () => {
-    const res = await ctx.run('talents', job.fightId, () => api.CompareTalents(char.key, spec.group, job.fightId, job.pasted))
+    const res = await ctx.run('talents', ctx.fight, () => api.CompareTalents(char.key, spec.group, ctx.fight, job.pasted))
     if (res) toast(`Simmed ${(res.builds ?? []).filter((b) => !b.error).length} talent builds in ${fmt1(res.seconds)} s.`)
   }
   const copy = (b: TalentBuild) =>
     navigator.clipboard.writeText(b.talents).then(() => toast(`Copied ${b.name}'s talents: ${b.talents}`), () => toastError('Could not copy'))
 
   return (
-    <div className="pane" style={{ marginTop: 16 }}>
+    <div className="pane" id="compare-talents" style={{ marginTop: 16 }}>
       <div className="row-h">
         <h2>Compare talents</h2>
-        <span className="muted small">Your gear under your other spec, every preset build of your class, and talents you paste</span>
+        <span className="muted small">Your gear under your other spec, every preset build of your class, and talents you paste, on {fightById(fights, ctx.fight)?.name ?? 'the fight'}</span>
       </div>
       <div className="tcform">
-        <label className="field">
-          Fight
-          <FightSelect groups={fights} value={job.fightId} onChange={(id) => ctx.patch('talents', { fightId: id })} />
-        </label>
         <label className="field">
           Paste talents
           <span className="tcpaste">
@@ -155,6 +159,7 @@ function CompareTalents({ ctx }: { ctx: PaneCtx }) {
         </div>
       )}
       <Progress on={job.running} value={progress} />
+      {r && <div style={{ marginTop: 12 }}><RunNote ctx={ctx} run={job.run} running={job.running} onRun={compare} /></div>}
       {r && (
         <div className="tclist">
           {(r.builds ?? []).map((b) => {

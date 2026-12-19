@@ -101,11 +101,8 @@ func treeNames(trees []simdata.TreeDef, points []int32) string {
 }
 
 // Sims the character's gear under each talent build against the fight: its own first, then the rest best first.
-func CompareTalents(e *character.Export, g *Group, own *Playstyle, f api.Fight, pasted []string, progress func(float64)) (*api.TalentCompare, error) {
+func CompareTalents(e *character.Export, g *Group, own *Playstyle, f api.Fight, pasted []string, h *Hooks) (*api.TalentCompare, error) {
 	start := time.Now()
-	if progress == nil {
-		progress = func(float64) {}
-	}
 	metric := RankingMetrics(g.Spec)[0]
 	out := &api.TalentCompare{Metric: metric}
 	var cands []talentCandidate
@@ -212,7 +209,7 @@ func CompareTalents(e *character.Export, g *Group, own *Playstyle, f api.Fight, 
 				b.Error = err.Error()
 			}
 			done++
-			progress(float64(done) / float64(total))
+			h.progress(float64(done) / float64(total))
 		}
 		if !first {
 			b.Error = ""

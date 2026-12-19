@@ -17,7 +17,16 @@ on; the app picks the export up, sims it and shows:
   next /reload. Tanks rank on TPS, DTPS or TMI.
 - **Quick Sim**: a damage meter of what you wear, against a practice target or any boss.
 
+Most of it needs no click. After each export (a /reload or a logout in game) the app sims what changed for the
+character's active spec on its own: a Quick Sim, the Upgrade Finder and Top Gear, on the options you last ran each
+with, so the answers and the item tooltips are ready when you open it or log back in. A result that still matches the
+character is not simmed again, and a run you start goes first: it stops the background one, which picks up later.
+Every tool sims the one fight picked under the tabs, keeps its last result across restarts, and says when your gear,
+bags, talents or fight have changed since.
+
 Results go back to the game too: item tooltips show what an item adds, and `/wsl equip` puts on the set the app sent.
+The addon reads your bags whenever they change and your bank whenever you have it open; the game writes what it read
+to disk on a /reload or a logout, and the app picks it up then.
 
 The sim is [wowsims/forever](https://github.com/wowsims/forever), built in as a Go library and run on every core.
 
@@ -60,6 +69,11 @@ the swaps and enchants it makes, and the runners-up. Make a set in game puts the
 next /reload; the enchants you apply yourself:
 
 ![Top Gear](docs/screenshots/top-gear.png)
+
+A result says when it was simmed and on what. Once the gear, the bags, the talents or the fight change, it says so,
+with Run again:
+
+![A stale result](docs/screenshots/stale.png)
 
 ### Quick Sim
 

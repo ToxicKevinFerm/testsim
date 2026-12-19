@@ -225,7 +225,7 @@ func TopGearCount(s *proto.IndividualSimSettings, e *character.Export, f api.Fig
 }
 
 // The best sets the character can make from its gear, bags and bank, with the ticked enchants, against the fight.
-func TopGear(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Export, f api.Fight, opts api.TopGearOptions, progress func(float64)) (*api.TopGearResult, error) {
+func TopGear(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Export, f api.Fight, opts api.TopGearOptions, h *Hooks) (*api.TopGearResult, error) {
 	start := time.Now()
 	metric := opts.Metric
 	if !contains(RankingMetrics(spec), metric) {
@@ -241,7 +241,7 @@ func TopGear(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Expor
 	if len(req.Candidates) == 0 {
 		return nil, fmt.Errorf("nothing to try: no other item or enchant fits")
 	}
-	res, err := runBulk(req, progress)
+	res, err := runBulk(req, h)
 	if err != nil {
 		return nil, err
 	}

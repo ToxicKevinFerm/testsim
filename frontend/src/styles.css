@@ -267,6 +267,16 @@ h2 { font-size: 15px; color: var(--gold); }
 .alt { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--edge); font-size: 13px; }
 .alt .d { margin-left: auto; font-weight: 700; }
 
+/* The fight bar and a result's note */
+.fightbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -10px 0 16px; }
+.fightbar .lbl { font-size: 12px; color: var(--dim); }
+.fightbar .select { width: auto; min-width: 220px; }
+.fightbar .fightinfo { margin-top: 0; padding: 6px 10px; flex: 1; min-width: 0; }
+.runnote { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; font-size: 12px; color: var(--faint); margin-bottom: 12px; }
+.runnote.stale { color: var(--dim); padding: 8px 10px; border: 1px solid #6b4a1a; background: #2a1d08; border-radius: 8px; }
+.runnote.stale b { color: var(--amber); font-weight: 600; }
+.runnote .btn { margin-left: auto; }
+
 /* Top Gear */
 .tgslots { display: grid; gap: 2px; }
 .tgslot { display: grid; grid-template-columns: 78px minmax(0,1fr); gap: 4px 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--edge); }
@@ -284,7 +294,7 @@ h2 { font-size: 15px; color: var(--gold); }
 .ench { color: var(--green); }
 
 /* Compare talents */
-.tcform { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0,1fr) auto; gap: 10px; align-items: end; }
+.tcform { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: end; }
 .tcpaste { display: flex; gap: 6px; }
 .tclist { display: grid; gap: 4px; margin-top: 14px; }
 .tcrow { display: grid; grid-template-columns: 84px minmax(0,1fr) auto 120px auto; gap: 12px; align-items: center; padding: 9px 10px; border-radius: 8px; background: var(--pane2); border: 1px solid transparent; }
