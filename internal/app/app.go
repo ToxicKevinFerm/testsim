@@ -488,6 +488,22 @@ func (a *App) ComparePlaystyles(key string, group int32, fightID string) ([]api.
 	return out, err
 }
 
+// Sims the group's gear under other talents: the other spec group's, every preset build of the class and the pasted
+// talent strings, beside its own.
+func (a *App) CompareTalents(key string, group int32, fightID string, pasted []string) (*api.TalentCompare, error) {
+	e, g, ps, _, f, err := a.prepare(key, group, fightID)
+	if err != nil {
+		return nil, err
+	}
+	var res *api.TalentCompare
+	err = a.simming("Comparing talents for "+e.Name, func() error {
+		var err error
+		res, err = sims.CompareTalents(e, g, ps, f, pasted, a.setProgress)
+		return err
+	})
+	return res, err
+}
+
 // Where the group's gear can come from, every item there the character could wear, and what the spec can rank on.
 func (a *App) DropsSetup(key string, group int32) (*api.DropsSetup, error) {
 	e, g, _, s, _, err := a.prepare(key, group, "")
@@ -552,19 +568,33 @@ func (a *App) UpgradeFinder(key string, group int32, fightID string, opts api.Up
 
 func round1(v float64) float64 { return float64(int64(v*10+0.5)) / 10 }
 
-func (a *App) BestInBags(key string, group int32, fightID string, excludeItemIDs []int32) (*api.BagsResult, error) {
-	e, _, _, s, f, err := a.prepare(key, group, fightID)
+// What Top Gear can try for the group: the gear, bags and bank by slot, and the enchants each slot can take.
+func (a *App) TopGearSetup(key string, group int32) (*api.TopGearSetup, error) {
+	e, g, _, s, _, err := a.prepare(key, group, "")
 	if err != nil {
 		return nil, err
 	}
-	exclude := map[int32]bool{}
-	for _, id := range excludeItemIDs {
-		exclude[id] = true
+	return sims.TopGearSetup(e, s, g.Spec), nil
+}
+
+// How many gear sets Top Gear would sim with the options.
+func (a *App) TopGearCount(key string, group int32, fightID string, opts api.TopGearOptions) (int32, error) {
+	e, _, _, s, f, err := a.prepare(key, group, fightID)
+	if err != nil {
+		return 0, err
 	}
-	var res *api.BagsResult
-	err = a.simming("Best in Bags for "+e.Name, func() error {
+	return sims.TopGearCount(s, e, f, opts)
+}
+
+func (a *App) TopGear(key string, group int32, fightID string, opts api.TopGearOptions) (*api.TopGearResult, error) {
+	e, g, _, s, f, err := a.prepare(key, group, fightID)
+	if err != nil {
+		return nil, err
+	}
+	var res *api.TopGearResult
+	err = a.simming("Top Gear for "+e.Name, func() error {
 		var err error
-		res, err = sims.BestInBags(s, e, f, exclude)
+		res, err = sims.TopGear(s, g.Spec, e, f, opts, a.setProgress)
 		return err
 	})
 	return res, err
@@ -587,10 +617,14 @@ func (a *App) SendSetToGame(key string, name string, swaps []api.Swap) (api.Stat
 		if slot < 0 {
 			return a.Status(), fmt.Errorf("unknown slot %s", sw.Slot)
 		}
+		// An equipment set holds items, not enchants: a swap of the enchant alone stays out of it.
+		if sw.From != nil && sw.From.ID == sw.To.ID {
+			continue
+		}
 		items[character.InventorySlot(proto.ItemSlot(slot))] = sw.To.ID
 	}
 	if len(items) == 0 {
-		return a.Status(), fmt.Errorf("the set changes nothing")
+		return a.Status(), fmt.Errorf("the set changes no item, only enchants")
 	}
 	if name == "" {
 		name = "WoWSims"

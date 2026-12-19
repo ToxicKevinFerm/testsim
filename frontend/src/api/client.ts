@@ -1,12 +1,15 @@
 // The app's methods (docs/CONTRACTS.md section 3): the Wails bindings inside the app, POST /api/<Method> under the
 // browser dev server, or the fake backend when the URL has ?fake.
 import type {
-  BagsResult,
   Character,
   CharacterSummary,
   FightGroup,
   DropsSetup,
   Update,
+  TalentCompare,
+  TopGearOptions,
+  TopGearResult,
+  TopGearSetup,
   UpgradeOptions,
   Playstyle,
   QuickSimResult,
@@ -55,8 +58,13 @@ export const api = {
   DropsSetup: (key: string, group: number) => call<DropsSetup>('DropsSetup', key, group),
   UpgradeFinder: (key: string, group: number, fightId: string, opts: UpgradeOptions) =>
     call<UpgradeResult>('UpgradeFinder', key, group, fightId, opts),
-  BestInBags: (key: string, group: number, fightId: string, excludeItemIds: number[]) =>
-    call<BagsResult>('BestInBags', key, group, fightId, excludeItemIds),
+  TopGearSetup: (key: string, group: number) => call<TopGearSetup>('TopGearSetup', key, group),
+  TopGearCount: (key: string, group: number, fightId: string, opts: TopGearOptions) =>
+    call<number>('TopGearCount', key, group, fightId, opts),
+  TopGear: (key: string, group: number, fightId: string, opts: TopGearOptions) =>
+    call<TopGearResult>('TopGear', key, group, fightId, opts),
+  CompareTalents: (key: string, group: number, fightId: string, pasted: string[]) =>
+    call<TalentCompare>('CompareTalents', key, group, fightId, pasted),
   SendSetToGame: (key: string, name: string, swaps: Swap[]) => call<Status>('SendSetToGame', key, name, swaps),
 }
 

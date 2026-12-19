@@ -100,7 +100,10 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 | `ComparePlaystyles` | `key string, group int, fightId string` | `Playstyle[]` with `dps` filled |
 | `DropsSetup` | `key string, group int` | `DropsSetup`: the sources tree (the site's Drops keys), the quick picks, the defaults for the character, every item there and the metrics the spec ranks on |
 | `UpgradeFinder` | `key string, group int, fightId string, opts UpgradeOptions` | `UpgradeResult`; `Status.progress` follows the run |
-| `BestInBags` | `key string, group int, fightId string, excludeItemIds int32[]` | `BagsResult` |
+| `TopGearSetup` | `key string, group int` | `TopGearSetup`: by slot group, the worn items, the bag and bank items and the enchants that fit, with the ones ticked by default |
+| `TopGearCount` | `key string, group int, fightId string, opts TopGearOptions` | `int`: the gear sets Top Gear would sim |
+| `TopGear` | `key string, group int, fightId string, opts TopGearOptions` | `TopGearResult`; `Status.progress` follows the run |
+| `CompareTalents` | `key string, group int, fightId string, pasted string[]` | `TalentCompare`: the gear under the other spec's, every preset build's and the pasted talents; `Status.progress` follows the run |
 | `SimLink` | `key string, group int, fightId string, swaps Swap[]` | `string`: the site's link to exactly what the app sims, with the swaps made |
 | `SendSetToGame` | `key string, name string, swaps Swap[]` | `Status` (writes the inbox) |
 

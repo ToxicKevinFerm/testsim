@@ -152,15 +152,30 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 			t.Errorf("%s is an upgrade at %+.1f", it.Item.Name, it.Gain)
 		}
 	}
-	bags, err := BestInBags(s, e, f, nil)
+	tg := TopGearSetup(e, s, g.Spec)
+	enchants := map[string][]int32{}
+	for _, slot := range tg.Slots {
+		t.Logf("top gear %s: %d worn, %d from bags, %d enchants, %d ticked", slot.Slot, len(slot.Worn), len(slot.Items), len(slot.Enchants), len(slot.Defaults))
+		enchants[slot.Slot] = slot.Defaults
+	}
+	opts := api.TopGearOptions{Enchants: enchants}
+	n, err := TopGearCount(s, e, f, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("bags: base %.1f, %d sets in %.1f s", bags.BaseDPS, bags.Checked, bags.Seconds)
-	for _, set := range bags.Sets {
-		t.Logf("  %.1f (%+.1f ± %.1f) tie=%v %d swaps", set.DPS, set.Delta, set.Stdev, set.Tie, len(set.Swaps))
+	top, err := TopGear(s, g.Spec, e, f, opts, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("top gear: now %.1f, %d sets (counted %d) in %.1f s", top.Current, top.Combinations, n, top.Seconds)
+	for _, set := range top.Sets {
+		t.Logf("  %.1f (%+.1f ± %.1f) tie=%v %d swaps", set.Value, set.Delta, set.Margin, set.Tie, len(set.Swaps))
 		for _, sw := range set.Swaps {
-			t.Logf("      %s -> %s", sw.Slot, sw.To.Name)
+			en := ""
+			if sw.Enchant != nil {
+				en = " with " + sw.Enchant.Name
+			}
+			t.Logf("      %s -> %s%s", sw.Slot, sw.To.Name, en)
 		}
 	}
 }
@@ -244,5 +259,42 @@ func TestLinkDecodesToTheSimmedSettings(t *testing.T) {
 	t.Logf("%d characters", len(link))
 	if out := os.Getenv("SIM_LINK_OUT"); out != "" {
 		os.WriteFile(out, []byte(link), 0o644)
+	}
+}
+
+func TestParseTalents(t *testing.T) {
+	trees, _ := simdata.Trees(proto.Class_ClassHunter)
+	for in, want := range map[string]string{
+		"-00530501114-500230230050221051":                                           "-00530501114-500230230050221051",
+		"https://www.wowhead.com/classic/talent-calc/hunter/502-0053552501520051-5": "502-0053552501520051-5",
+		"5000025050": "5000025050",
+	} {
+		if got, err := ParseTalents(in, trees); err != nil || got != want {
+			t.Errorf("ParseTalents(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"nonsense", "9999999999999999999999999-5", "0-0-0", "https://www.wowhead.com/classic/talent-calc/hunter/-055030511-5002302300502210-5"} {
+		if got, err := ParseTalents(in, trees); err == nil {
+			t.Errorf("ParseTalents(%q) = %q; want an error", in, got)
+		}
+	}
+}
+
+func TestCompareTalents(t *testing.T) {
+	e := exportOf(t, "sv_weave")
+	g, _ := ReadGroup(e, 1)
+	f, _ := NewCatalog("").Fight(DefaultFight)
+	res, err := CompareTalents(e, g, g.Playstyle("sv_weave"), f, []string{"nonsense", "502-0053552501520051-5"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Builds[0].Kind != "yours" || res.Builds[len(res.Builds)-1].Error == "" {
+		t.Fatalf("want the character's own talents first and the unread paste last: %+v", res.Builds)
+	}
+	for _, b := range res.Builds {
+		t.Logf("%-16s %-7s %-12s %-16s %.1f %+.1f ± %.1f %s", b.Name, b.Kind, b.Tree, b.Playstyle, b.Value, b.Delta, b.Margin, b.Error)
+		if b.Kind == "preset" && b.Value == 0 {
+			t.Errorf("%s was not simmed: %s", b.Name, b.Error)
+		}
 	}
 }

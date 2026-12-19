@@ -73,8 +73,8 @@ func stampVersion(m protoreflect.Message, version int32) {
 	})
 }
 
-// The equipment with the swaps made: each item goes in its slot with the enchant it carries in the bags or bank, or
-// else the one of the item it replaces when that still fits. A two-hander empties the off hand.
+// The equipment with the swaps made: each item goes in its slot with the swap's enchant, else the enchant it carries
+// in the bags or bank, else the one of the item it replaces when that still fits. A two-hander empties the off hand.
 func ApplySwaps(e *character.Export, eq *proto.EquipmentSpec, swaps []api.Swap) (*proto.EquipmentSpec, error) {
 	db := gamedb.Get()
 	eq = googleProto.Clone(eq).(*proto.EquipmentSpec)
@@ -98,7 +98,10 @@ func ApplySwaps(e *character.Export, eq *proto.EquipmentSpec, swaps []api.Swap) 
 			return nil, fmt.Errorf("cannot put %s in %s", sw.To.Name, sw.Slot)
 		}
 		spec := &proto.ItemSpec{Id: it.Id}
-		if c, ok := carried[it.Id]; ok {
+		if old := eq.Items[slot]; old.GetId() == it.Id {
+			// The same item: it keeps its enchant and suffix unless the swap names others.
+			spec = googleProto.Clone(old).(*proto.ItemSpec)
+		} else if c, ok := carried[it.Id]; ok {
 			if db.Enchants[c.Enchant] != nil {
 				spec.Enchant = c.Enchant
 			}
@@ -107,6 +110,9 @@ func ApplySwaps(e *character.Export, eq *proto.EquipmentSpec, swaps []api.Swap) 
 			}
 		} else if old := eq.Items[slot]; old.GetEnchant() != 0 && enchantStillFits(old.GetId(), it) {
 			spec.Enchant = old.Enchant
+		}
+		if sw.Enchant != nil && db.Enchants[sw.Enchant.ID] != nil {
+			spec.Enchant = sw.Enchant.ID
 		}
 		if spec.RandomSuffix == 0 && db.Suffixes[sw.SuffixID] != nil {
 			spec.RandomSuffix = sw.SuffixID

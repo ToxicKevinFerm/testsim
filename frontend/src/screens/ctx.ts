@@ -1,4 +1,4 @@
-import type { BagsResult, Character, Fight, FightGroup, Metric, QuickSimResult, Spec, Status, UpgradeResult } from '../api/types'
+import type { Character, Fight, FightGroup, Metric, QuickSimResult, Spec, Status, TalentCompare, TopGearResult, UpgradeResult } from '../api/types'
 
 export type Job<T> = { running: boolean; result: T | null; fightId: string }
 
@@ -7,10 +7,12 @@ export interface Tools {
   quick: Job<QuickSimResult>
   // sources null: the character's defaults. metric null: the spec's default.
   upgrades: Job<UpgradeResult> & { sources: string[] | null; excluded: number[]; metric: Metric | null; combined: boolean; view: 'sources' | 'items' }
-  bags: Job<BagsResult> & { exclude: number[] }
+  // enchants null: each slot's defaults. metric null: the spec's default.
+  topgear: Job<TopGearResult> & { exclude: number[]; enchants: Record<string, number[]> | null; metric: Metric | null }
+  talents: Job<TalentCompare> & { pasted: string[] }
   compare: { running: boolean }
 }
-export type SimTool = 'quick' | 'upgrades' | 'bags'
+export type SimTool = 'quick' | 'upgrades' | 'topgear' | 'talents'
 
 export interface PaneCtx {
   char: Character
@@ -37,7 +39,8 @@ export function emptyTools(groups: FightGroup[]): Tools {
   return {
     quick: { running: false, result: null, fightId: practice },
     upgrades: { running: false, result: null, fightId: practice, sources: null, excluded: [], metric: null, combined: false, view: 'sources' },
-    bags: { running: false, result: null, fightId: allFights(groups)[0]?.id ?? '', exclude: [] },
+    topgear: { running: false, result: null, fightId: allFights(groups)[0]?.id ?? '', exclude: [], enchants: null, metric: null },
+    talents: { running: false, result: null, fightId: practice, pasted: [] },
     compare: { running: false },
   }
 }

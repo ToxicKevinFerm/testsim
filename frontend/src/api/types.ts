@@ -281,20 +281,72 @@ export interface Swap {
   from: ItemRef | null
   to: ItemRef
   suffixId?: number // The random suffix to put it on with.
+  enchant?: EnchantRef | null // The enchant the set puts on it, when it differs; to is from for a swap of the enchant alone.
 }
 
-export interface BagSet {
-  dps: number
+// What Top Gear can try in one slot group (Finger and Trinket hold both slots).
+export interface TopGearSlot {
+  slot: string
+  worn: ItemRef[] | null // Always in.
+  items: BagItem[] | null // From the bags and bank.
+  enchants: EnchantOption[] | null // That fit an item here, by name; empty for a slot that takes none.
+  defaults: number[] | null // Ticked until the player picks: the worn ones and the spec's preset gear's.
+}
+
+export interface EnchantOption {
+  id: number
+  name: string
+  icon: string
+}
+
+export interface TopGearSetup {
+  slots: TopGearSlot[] | null
+  metrics: Metric[] | null
+}
+
+export interface TopGearOptions {
+  excluded: number[]
+  enchants: Record<string, number[]> // By slot group; none ticked keeps the enchant each item carries.
+  metric: Metric
+}
+
+export interface GearSet {
+  value: number
   delta: number
-  stdev: number
+  margin: number
   tie: boolean
-  swaps: Swap[] | null
+  swaps: Swap[] | null // Empty for what the character wears.
 }
 
-export interface BagsResult {
-  baseDps: number
-  sets: BagSet[] | null
-  checked: number
+export interface TopGearResult {
+  metric: Metric
+  current: number
+  currentMargin: number
+  sets: GearSet[] | null // Best first.
+  combinations: number
+  seconds: number
+}
+
+export interface TalentBuild {
+  id: string
+  name: string
+  kind: 'yours' | 'dual' | 'preset' | 'pasted'
+  talents: string
+  points: number[] | null
+  tree: string
+  playstyle: string
+  value: number
+  delta: number
+  margin: number
+  better: boolean
+  same: boolean
+  pasted: string
+  error: string
+}
+
+export interface TalentCompare {
+  metric: Metric
+  builds: TalentBuild[] | null // The character's own first, then best first.
   seconds: number
 }
 

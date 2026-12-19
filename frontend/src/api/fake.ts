@@ -2,8 +2,8 @@
 // screenshotted without the Go side. The numbers are examples.
 import type {
   Ability,
-  BagSet,
-  BagsResult,
+  EnchantOption,
+  GearSet,
   Character,
   CharacterSummary,
   DropsSetup,
@@ -21,6 +21,12 @@ import type {
   Status,
   Swap,
   Tree,
+  TalentBuild,
+  TalentCompare,
+  TopGearOptions,
+  TopGearResult,
+  TopGearSetup,
+  TopGearSlot,
   UpgradeOptions,
   UpgradeResult,
 } from './types'
@@ -330,21 +336,60 @@ const ABILITIES: [string, string, number, number][] = [
   ['Lacerating Strikes', 'ability_warrior_savageblow', 5, 25], ['Immolation Trap', 'spell_fire_flameshock', 4, 6],
 ]
 
-// ----- best in bags -----
+// ----- top gear and talents -----
 
-function bagSets(c: Character, f: Fight, exclude: Set<number>): BagSet[] {
-  const wearing = (slotName: string) => c.gear?.find((g) => g.slot === slotName)?.item ?? null
-  const sw = (slotName: string, to: ItemRef): Swap => ({ slot: slotName, from: wearing(slotName), to })
-  const many = f.targets > 2
-  const candidates: [number, Swap[], boolean?][] = many
-    ? [[19.6, [sw('Ranged', I.handCannon), sw('Trinket 2', I.heart), sw('Chest', I.bsTunic)]], [15.2, [sw('Ranged', I.bloodseeker), sw('Trinket 2', I.heart)]], [12.7, [sw('Ranged', I.handCannon)]]]
-    : [[14.2, [sw('Ranged', I.bloodseeker), sw('Trinket 2', I.heart)]], [13.1, [sw('Ranged', I.handCannon), sw('Trinket 2', I.heart)], true], [8.3, [sw('Ranged', I.bloodseeker)]], [6.0, [sw('Trinket 2', I.heart)]]]
+function fakeTopGearSetup(c: Character): TopGearSetup {
+  const wearing = (slot: string) => c.gear?.find((g) => g.slot === slot)?.item ?? null
+  const en = (id: number, name: string): EnchantOption => ({ id, name, icon: '' })
+  const slot = (name: string, worn: string[], items: [ItemRef, string][], enchants: EnchantOption[], defaults: number[]): TopGearSlot => ({
+    slot: name,
+    worn: worn.map(wearing).filter((i): i is ItemRef => !!i),
+    items: items.map(([item, where]) => ({ item, where, slot: name })),
+    enchants,
+    defaults,
+  })
+  return {
+    slots: [
+      slot('Head', ['Head'], [], [en(2543, 'Arcanum of Rapidity'), en(2544, 'Lesser Arcanum of Voracity')], [2543]),
+      slot('Back', ['Back'], [], [en(849, 'Enchant Cloak - Lesser Agility'), en(2621, 'Enchant Cloak - Subtlety')], [849]),
+      slot('Chest', ['Chest'], [[I.bsTunic, 'bank']], [en(1891, 'Enchant Chest - Greater Stats'), en(866, 'Enchant Chest - Major Health')], [1891]),
+      slot('Hands', ['Hands'], [], [en(2564, 'Enchant Gloves - Superior Agility'), en(931, 'Enchant Gloves - Minor Haste')], [2564]),
+      slot('Trinket', ['Trinket 1', 'Trinket 2'], [[I.heart, 'bags'], [I.markChosen, 'bank']], [], []),
+      slot('Ranged', ['Ranged'], [[I.bloodseeker, 'bags'], [I.handCannon, 'bags']], [en(2523, 'Biznicks 247x128 Accurascope'), en(664, 'Sniper Scope')], [664]),
+    ],
+    metrics: ['dps'],
+  }
+}
+
+function fakeTopGear(c: Character, opts: TopGearOptions): TopGearResult {
+  const wearing = (slot: string) => c.gear?.find((g) => g.slot === slot)?.item ?? null
+  const sw = (slot: string, to: ItemRef, enchant?: string): Swap => ({ slot, from: wearing(slot), to, enchant: enchant ? { id: 1, name: enchant } : null })
   const base = specOf(c.key, 1).dps || 1068
-  const sets = candidates
-    .filter(([, swaps]) => swaps.every((s) => !exclude.has(s.to.id)))
-    .map(([d, swaps, tie]) => ({ dps: base + d, delta: d, stdev: 1.1, tie: !!tie, swaps }))
-  if (sets.length === 0) sets.push({ dps: base, delta: 0, stdev: 1.1, tie: false, swaps: [] })
-  return sets.slice(0, 5)
+  const out = new Set(opts.excluded)
+  const sets: GearSet[] = [
+    { value: 0, delta: 14.2, margin: 1.3, tie: false, swaps: [sw('Ranged', I.bloodseeker, 'Biznicks 247x128 Accurascope'), sw('Trinket 2', I.heart)] },
+    { value: 0, delta: 13.1, margin: 1.3, tie: true, swaps: [sw('Ranged', I.handCannon), sw('Trinket 2', I.heart)] },
+    { value: 0, delta: 8.3, margin: 1.2, tie: false, swaps: [sw('Ranged', I.bloodseeker)] },
+    { value: 0, delta: 0, margin: 0, tie: false, swaps: [] },
+  ].filter((s) => (s.swaps ?? []).every((x) => !out.has(x.to.id)))
+  for (const s of sets) s.value = base + s.delta
+  return { metric: 'dps', current: base, currentMargin: 0.9, sets, combinations: 96, seconds: 6.1 }
+}
+
+function fakeTalents(pasted: string[]): TalentCompare {
+  const b = (id: string, name: string, kind: TalentBuild['kind'], talents: string, points: number[], tree: string, playstyle: string, value: number, delta: number): TalentBuild => ({
+    id, name, kind, talents, points, tree, playstyle, value, delta, margin: 2.1, better: delta > 2.1, same: false, pasted: '', error: '',
+  })
+  return {
+    metric: 'dps',
+    builds: [
+      b('yours', 'Your talents', 'yours', '-00530501114-500230230050221051', [0, 20, 31], 'Survival', 'Weave', 1068, 0),
+      b('build:mm', 'Turret', 'preset', '502-0053552501520051-5', [7, 39, 5], 'Marksmanship', 'Turret', 965, -103),
+      b('build:bm', 'Turret with hawk', 'preset', '5320001505101251-00530502014', [31, 20, 0], 'Beast Mastery', 'Turret with hawk', 949, -119),
+      ...pasted.map((p, i) => ({ ...b(`pasted:${i}`, 'Pasted', 'pasted', '', [], '', '', 0, 0), pasted: p, error: 'The fake backend sims no pasted talents' })),
+    ],
+    seconds: 4.2,
+  }
 }
 
 // ----- the methods -----
@@ -410,18 +455,17 @@ const methods: Record<string, (...a: never[]) => unknown> = {
     return s.playstyles ?? []
   },
   UpgradeFinder: (key: string, _group: number, _fightId: string, opts: UpgradeOptions): UpgradeResult => fakeUpgrades(key, opts),
-  BestInBags: (key: string, _group: number, fightId: string, exclude: number[]): BagsResult => {
-    const c = find(key)
-    const sets = bagSets(c, fightById(fightId), new Set(exclude))
-    return { baseDps: sets[0].dps - sets[0].delta, sets, checked: 96 - exclude.length * 12, seconds: 5.8 }
-  },
+  TopGearSetup: (key: string) => fakeTopGearSetup(find(key)),
+  TopGearCount: (_key: string, _group: number, _fightId: string, opts: TopGearOptions) => 96 - opts.excluded.length * 24,
+  TopGear: (key: string, _group: number, _fightId: string, opts: TopGearOptions) => fakeTopGear(find(key), opts),
+  CompareTalents: (_key: string, _group: number, _fightId: string, pasted: string[]) => fakeTalents(pasted),
   SendSetToGame: () => {
     status.inboxPending = true
     return status
   },
 }
 
-const BUSY: Record<string, string> = { QuickSim: 'Quick Sim', ComparePlaystyles: 'Playstyles', UpgradeFinder: 'Upgrade Finder', BestInBags: 'Best in Bags' }
+const BUSY: Record<string, string> = { QuickSim: 'Quick Sim', ComparePlaystyles: 'Playstyles', UpgradeFinder: 'Upgrade Finder', TopGear: 'Top Gear', CompareTalents: 'Comparing talents' }
 const SLOW = new Set(Object.keys(BUSY))
 
 export async function fakeCall(method: string, args: unknown[]): Promise<unknown> {
@@ -431,7 +475,7 @@ export async function fakeCall(method: string, args: unknown[]): Promise<unknown
     status.busy = `${BUSY[method]} for ${String(args[0]).split('/')[1] ?? ''}`
     for (let i = 1; i <= 10; i++) {
       await sleep(100)
-      status.progress = method === 'UpgradeFinder' ? i / 10 : 0
+      status.progress = method === 'UpgradeFinder' || method === 'TopGear' || method === 'CompareTalents' ? i / 10 : 0
     }
     status.busy = ''
     status.progress = 0

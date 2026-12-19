@@ -72,7 +72,7 @@ export function GameLinkDialog({ status, onStatus, onClose }: { status: Status; 
           <span className={`ok${status.inboxPending ? '' : ' idle'}`}>{status.inboxPending ? '✓' : '–'}</span>
           <div>
             <b>{status.inboxPending ? 'Results waiting for your next /reload' : 'The game has the latest results'}</b>
-            <div className="muted small">Upgrade values on item tooltips, and your Best in Bags set ready to equip.</div>
+            <div className="muted small">Upgrade values on item tooltips, and your Top Gear set ready to equip.</div>
             <div className="path">{join(status.wowDir, 'Interface\\AddOns\\WoWSimsLink\\Inbox.lua')}</div>
           </div>
         </div>

@@ -8,14 +8,14 @@ import { toastError } from '../ui/Toast'
 import { emptyTools, type PaneCtx, type SimTool, type Tools } from './ctx'
 import { CharacterTab } from './CharacterTab'
 import { UpgradesTab } from './UpgradesTab'
-import { BagsTab } from './BagsTab'
+import { TopGearTab } from './TopGearTab'
 import { SimTab } from './SimTab'
 import iconCharacter from '../assets/icons/inv_misc_bag_08.jpg'
 import iconUpgrades from '../assets/icons/ability_hunter_snipershot.jpg'
 import iconBags from '../assets/icons/inv_misc_bag_06.jpg'
 import iconSim from '../assets/icons/ability_whirlwind.jpg'
 
-const TAB_ICONS: Record<TabId, string> = { character: iconCharacter, upgrades: iconUpgrades, bags: iconBags, sim: iconSim }
+const TAB_ICONS: Record<TabId, string> = { character: iconCharacter, upgrades: iconUpgrades, topgear: iconBags, sim: iconSim }
 
 export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: string; tab: TabId; stamp: number; onStatus: (s: Status) => void }) {
   const [char, setChar] = useState<Character | null>(null)
@@ -145,8 +145,8 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
         <Unsupported text={ctx.spec.unsupported} name={ctx.spec.name} />
       ) : tab === 'upgrades' ? (
         <UpgradesTab ctx={ctx} />
-      ) : tab === 'bags' ? (
-        <BagsTab ctx={ctx} />
+      ) : tab === 'topgear' ? (
+        <TopGearTab ctx={ctx} />
       ) : (
         <SimTab ctx={ctx} />
       )}

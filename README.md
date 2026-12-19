@@ -5,13 +5,16 @@ on; the app picks the export up, sims it and shows:
 
 - **Your characters** across realms, with the last DPS of each.
 - **The character pane**: gear with upgrade badges, both talent specs (dual spec), the key stats with the hit cap, the
-  talent trees, and the ways to play the spec (weave, turret, melee) simmed side by side.
+  talent trees, and the ways to play the spec (weave, turret, melee) simmed side by side. **Compare talents** sims your
+  gear under your other spec's talents, every preset build of your class and any talent string or Wowhead link you
+  paste, each with the rotation made for it.
 - **Upgrade Finder**: the site's Drops mode on your own gear. Pick where you can get loot (raids, dungeons, world
   drops, quests, reputation, crafting, vendors, or one boss), and every item there you could wear is simmed by itself
   in what you wear now. It shows your best drop, the boss or source to farm first, each source's gains, and with
   Calculate combined gain what a boss's upgrades add worn together. Tanks rank on TPS, DTPS or TMI.
-- **Best in Bags**: pick the boss you fight; the app finds the best set in your bags, bank and gear for it, and puts
-  it on in game on your next /reload.
+- **Top Gear**: pick the boss you fight; the app finds the best set from your gear, bags and bank for it, trying the
+  enchants you tick on each slot (your own and the spec's preset gear's to start with), and puts it on in game on your
+  next /reload. Tanks rank on TPS, DTPS or TMI.
 - **Quick Sim**: a damage meter of what you wear, against a practice target or any boss.
 
 Results go back to the game too: item tooltips show what an item adds, and `/wsl equip` puts on the set the app sent.
@@ -26,7 +29,8 @@ and pre-raid pieces in the bags, simmed against the 3 minute boss.
 ### The character pane
 
 The gear with the Upgrade Finder's best gain on each slot, the key stats with the hit cap, every way to play the spec
-simmed with the character's own talents and gear, and the talent trees:
+simmed with the character's own talents and gear, the talent trees, and Compare talents with every preset build of
+the class and a pasted Wowhead link:
 
 ![The character pane](docs/screenshots/character.png)
 
@@ -49,12 +53,13 @@ one boss. Choose items takes single items out, by name, source, zone, armor type
 
 ![Choose items](docs/screenshots/upgrade-finder-items-dialog.png)
 
-### Best in Bags
+### Top Gear
 
-The best set from the bags, bank and gear for the fight, the swaps it makes, and the runners-up. Make a set in game
-puts it on with `/wsl equip` after the next /reload:
+The best set from the gear, bags and bank for the fight, with each slot's ticked enchants tried on every item there:
+the swaps and enchants it makes, and the runners-up. Make a set in game puts the items on with `/wsl equip` after the
+next /reload; the enchants you apply yourself:
 
-![Best in Bags](docs/screenshots/best-in-bags.png)
+![Top Gear](docs/screenshots/top-gear.png)
 
 ### Quick Sim
 
@@ -70,7 +75,7 @@ A damage meter of what the character wears against the fight, with when it runs 
 | `internal/luasv` | Reads and writes the Lua of SavedVariables files. |
 | `internal/wow` | Finds the install, watches the export files, writes the addon's inbox, installs the addon. |
 | `internal/character` | Reads a character's export and turns it into the sim's player: race, gear, talents, professions. |
-| `internal/sims` | Quick Sim, playstyles, Best in Bags and the Upgrade Finder, on the sim's bulk ranking. Fights and bosses. |
+| `internal/sims` | Quick Sim, playstyles, talent comparison, Top Gear and the Upgrade Finder, on the sim's bulk ranking. Fights and bosses. |
 | `internal/simdata` | The talent trees and SIML presets copied from the sim's repo (`make sim-data`). |
 | `internal/app` | The methods the UI calls. |
 | `internal/api` | What they take and return. `frontend/src/api/types.ts` mirrors it by hand. |

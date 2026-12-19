@@ -11,15 +11,17 @@ import (
 )
 
 type DB struct {
-	Items      map[int32]*proto.UIItem
-	Enchants   map[int32]*proto.UIEnchant // By effect id; the first of several that share it.
-	Suffixes   map[int32]*proto.ItemRandomSuffix
-	Spells     map[int32]*proto.IconData
-	ItemIcons  map[int32]*proto.IconData
-	Zones      map[int32]*proto.UIZone
-	NPCs       map[int32]*proto.UINPC
-	Factions   map[int32]string
-	DropsByNPC map[int32][]*proto.UIItem // The items each NPC drops, in database order.
+	Items    map[int32]*proto.UIItem
+	Enchants map[int32]*proto.UIEnchant // By effect id; the first of several that share it.
+	// Every enchant row: one effect id can carry several, each with its own slot rules.
+	EnchantRows []*proto.UIEnchant
+	Suffixes    map[int32]*proto.ItemRandomSuffix
+	Spells      map[int32]*proto.IconData
+	ItemIcons   map[int32]*proto.IconData
+	Zones       map[int32]*proto.UIZone
+	NPCs        map[int32]*proto.UINPC
+	Factions    map[int32]string
+	DropsByNPC  map[int32][]*proto.UIItem // The items each NPC drops, in database order.
 	// The items a zone drops from no NPC, by zone and the name the source gives, such as "16597/Council of Thorns" or
 	// "16597/Trash".
 	DropsByName map[string][]*proto.UIItem
@@ -60,6 +62,7 @@ func build(ui *proto.UIDatabase) *DB {
 			}
 		}
 	}
+	d.EnchantRows = ui.Enchants
 	for _, e := range ui.Enchants {
 		if _, ok := d.Enchants[e.EffectId]; !ok {
 			d.Enchants[e.EffectId] = e

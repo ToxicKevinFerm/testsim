@@ -1,4 +1,5 @@
-// Package sims runs the sim for a character: Quick Sim, playstyle comparison, Best in Bags and the Upgrade Finder.
+// Package sims runs the sim for a character: Quick Sim, playstyle and talent comparison, Top Gear and the Upgrade
+// Finder.
 package sims
 
 import (

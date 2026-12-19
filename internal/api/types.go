@@ -323,19 +323,74 @@ type Swap struct {
 	To   ItemRef  `json:"to"`
 	// The random suffix to put it on with; 0 keeps the one it carries in the bags, else its first.
 	SuffixID int32 `json:"suffixId,omitempty"`
+	// The enchant the set puts on it, when it differs from the one there now. To is From for a swap of the enchant alone.
+	Enchant *EnchantRef `json:"enchant,omitempty"`
 }
 
-type BagSet struct {
-	DPS   float64 `json:"dps"`
-	Delta float64 `json:"delta"`
-	Stdev float64 `json:"stdev"`
-	Tie   bool    `json:"tie"`   // Within the error of the best set.
-	Swaps []Swap  `json:"swaps"` // Empty for what the character wears.
+// What Top Gear can try in one slot group (Finger and Trinket hold both slots; Main Hand every weapon a main hand
+// takes).
+type TopGearSlot struct {
+	Slot     string          `json:"slot"`
+	Worn     []ItemRef       `json:"worn"`     // Always in.
+	Items    []BagItem       `json:"items"`    // From the bags and bank.
+	Enchants []EnchantOption `json:"enchants"` // That fit an item here, by name; empty for a slot that takes none.
+	Defaults []int32         `json:"defaults"` // Ticked until the player picks: the worn ones and the spec's preset gear's.
 }
 
-type BagsResult struct {
-	BaseDPS float64  `json:"baseDps"`
-	Sets    []BagSet `json:"sets"`    // Best first, at most 5.
-	Checked int32    `json:"checked"` // Gear sets simmed.
-	Seconds float64  `json:"seconds"`
+type EnchantOption struct {
+	ID   int32  `json:"id"` // The effect id.
+	Name string `json:"name"`
+	Icon string `json:"icon"`
+}
+
+type TopGearSetup struct {
+	Slots   []TopGearSlot `json:"slots"`
+	Metrics []string      `json:"metrics"`
+}
+
+type TopGearOptions struct {
+	Excluded []int32            `json:"excluded"` // Bag and bank items left out.
+	Enchants map[string][]int32 `json:"enchants"` // By slot group; none ticked keeps the enchant each item carries.
+	Metric   string             `json:"metric"`
+}
+
+type GearSet struct {
+	Value  float64 `json:"value"`  // The metric in the set.
+	Delta  float64 `json:"delta"`  // Over what the character wears.
+	Margin float64 `json:"margin"` // The 95% margin of Delta.
+	Tie    bool    `json:"tie"`    // Within the margin of the best set.
+	Swaps  []Swap  `json:"swaps"`  // Empty for what the character wears.
+}
+
+type TopGearResult struct {
+	Metric       string    `json:"metric"`
+	Current      float64   `json:"current"`
+	Margin       float64   `json:"currentMargin"`
+	Sets         []GearSet `json:"sets"` // Best first.
+	Combinations int32     `json:"combinations"`
+	Seconds      float64   `json:"seconds"`
+}
+
+// A talent build the comparison simmed in the character's gear.
+type TalentBuild struct {
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`      // Your talents, Your other spec, a preset's playstyle such as Weave, or Pasted.
+	Kind      string  `json:"kind"`      // yours, dual, preset or pasted.
+	Talents   string  `json:"talents"`   // As the site writes them, such as -05305011-5002302300502210.
+	Points    []int32 `json:"points"`    // Per tree.
+	Tree      string  `json:"tree"`      // The tree with the most points.
+	Playstyle string  `json:"playstyle"` // The rotation it was simmed with: a preset's own, else the best its tree has.
+	Value     float64 `json:"value"`
+	Delta     float64 `json:"delta"`  // Over the character's own talents.
+	Margin    float64 `json:"margin"` // The 95% margin of Delta.
+	Better    bool    `json:"better"` // Ahead of the character's own by more than the margin.
+	Same      bool    `json:"same"`   // The character's own talents, with another rotation.
+	Pasted    string  `json:"pasted"` // What the player pasted, for a pasted build.
+	Error     string  `json:"error"`  // Why it was not simmed.
+}
+
+type TalentCompare struct {
+	Metric  string        `json:"metric"`
+	Builds  []TalentBuild `json:"builds"` // The character's own first, then best first.
+	Seconds float64       `json:"seconds"`
 }

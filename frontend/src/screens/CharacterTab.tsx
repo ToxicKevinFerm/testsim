@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, errorText } from '../api/client'
-import type { GearSlot, Playstyle, Stat, Tree } from '../api/types'
-import { fmt, fmt1, playstyleName, pointsText, quality } from '../lib/format'
+import type { GearSlot, Playstyle, Stat, TalentBuild, Tree } from '../api/types'
+import { fmt, fmt1, playstyleName, pointsText, quality, signed1 } from '../lib/format'
 import { go } from '../lib/route'
 import { OpenInSite } from '../ui/OpenInSite'
 import { Icon, IconImg } from '../ui/Icon'
+import { Progress } from '../ui/Progress'
 import { toast, toastError } from '../ui/Toast'
 import { tipProps } from '../ui/Tooltip'
 import stageBg from '../assets/stage.jpg'
@@ -12,6 +13,7 @@ import iconUpgrades from '../assets/icons/ability_hunter_snipershot.jpg'
 import iconBags from '../assets/icons/inv_misc_bag_06.jpg'
 import iconSim from '../assets/icons/ability_whirlwind.jpg'
 import { practiceFight, type PaneCtx } from './ctx'
+import { FightSelect } from './FightSelect'
 
 const LEFT = ['Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist']
 const RIGHT = ['Hands', 'Waist', 'Legs', 'Feet', 'Finger 1', 'Finger 2', 'Trinket 1', 'Trinket 2']
@@ -26,7 +28,7 @@ export function CharacterTab({ ctx }: { ctx: PaneCtx }) {
   const weapons = pick(WEAPONS).filter((s) => s.item || (s.slot === 'Off Hand' ? !mainHand?.item : true))
 
   const bestUpgrade = Math.max(0, ...gear.map((s) => s.upgrade?.dps ?? 0))
-  const bagGain = tools.bags.result?.sets?.[0]?.delta ?? 0
+  const gearGain = tools.topgear.result?.metric === 'dps' ? (tools.topgear.result.sets?.[0]?.delta ?? 0) : 0
   const style = playstyleName(spec)
 
   return (
@@ -49,9 +51,9 @@ export function CharacterTab({ ctx }: { ctx: PaneCtx }) {
                     <IconImg src={iconUpgrades} /><b>Upgrades</b>
                     {bestUpgrade > 0 ? <span>+{fmt1(bestUpgrade)} best</span> : <span className="n">Find</span>}
                   </button>
-                  <button className="act" type="button" onClick={() => go.char(char.key, 'bags')}>
-                    <IconImg src={iconBags} /><b>Best in Bags</b>
-                    {bagGain > 0 ? <span>+{fmt1(bagGain)} ready</span> : <span className="n">Try your bags</span>}
+                  <button className="act" type="button" onClick={() => go.char(char.key, 'topgear')}>
+                    <IconImg src={iconBags} /><b>Top Gear</b>
+                    {gearGain > 0 ? <span>+{fmt1(gearGain)} ready</span> : <span className="n">Try your bags</span>}
                   </button>
                   <button className="act" type="button" onClick={() => go.char(char.key, 'sim')}>
                     <IconImg src={iconSim} /><b>Quick Sim</b><span className="n">Details</span>
@@ -87,7 +89,103 @@ export function CharacterTab({ ctx }: { ctx: PaneCtx }) {
           <Trees trees={spec.trees ?? []} />
         </div>
       </div>
+      {spec.supported && <CompareTalents ctx={ctx} />}
     </>
+  )
+}
+
+const KIND_NAMES: Record<TalentBuild['kind'], string> = { yours: 'Yours', dual: 'Other spec', preset: 'Preset', pasted: 'Pasted' }
+const METRIC_NAMES: Record<string, string> = { dps: 'DPS', tps: 'TPS', dtps: 'DTPS', tmi: 'TMI' }
+
+// Your gear under other talents: your other spec's, every preset build of the class, and strings you paste.
+function CompareTalents({ ctx }: { ctx: PaneCtx }) {
+  const { char, spec, fights } = ctx
+  const job = ctx.tools.talents
+  const [draft, setDraft] = useState('')
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    if (!job.running) return setProgress(0)
+    const t = setInterval(() => api.Status().then((s) => setProgress(s.progress), () => {}), 500)
+    return () => clearInterval(t)
+  }, [job.running])
+  const r = job.result
+  const lower = r?.metric === 'dtps' || r?.metric === 'tmi'
+  const add = () => {
+    const v = draft.trim()
+    if (!v) return
+    ctx.patch('talents', { pasted: [...job.pasted, v] })
+    setDraft('')
+  }
+  const compare = async () => {
+    const res = await ctx.run('talents', job.fightId, () => api.CompareTalents(char.key, spec.group, job.fightId, job.pasted))
+    if (res) toast(`Simmed ${(res.builds ?? []).filter((b) => !b.error).length} talent builds in ${fmt1(res.seconds)} s.`)
+  }
+  const copy = (b: TalentBuild) =>
+    navigator.clipboard.writeText(b.talents).then(() => toast(`Copied ${b.name}'s talents: ${b.talents}`), () => toastError('Could not copy'))
+
+  return (
+    <div className="pane" style={{ marginTop: 16 }}>
+      <div className="row-h">
+        <h2>Compare talents</h2>
+        <span className="muted small">Your gear under your other spec, every preset build of your class, and talents you paste</span>
+      </div>
+      <div className="tcform">
+        <label className="field">
+          Fight
+          <FightSelect groups={fights} value={job.fightId} onChange={(id) => ctx.patch('talents', { fightId: id })} />
+        </label>
+        <label className="field">
+          Paste talents
+          <span className="tcpaste">
+            <input className="input" placeholder="A talent string such as -0053050111-5002302300502210, or a Wowhead talent link" value={draft}
+              onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+            <button className="btn sm" type="button" onClick={add} disabled={!draft.trim()}>Add</button>
+          </span>
+        </label>
+        <button className="btn gold" type="button" onClick={compare} disabled={job.running}>{job.running ? 'Comparing…' : 'Compare'}</button>
+      </div>
+      {job.pasted.length > 0 && (
+        <div className="picked">
+          {job.pasted.map((p, k) => (
+            <span className="pk" key={k}>
+              <span className="nm">{p}</span>
+              <button type="button" aria-label="Remove" onClick={() => ctx.patch('talents', { pasted: job.pasted.filter((_, i) => i !== k) })}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      <Progress on={job.running} value={progress} />
+      {r && (
+        <div className="tclist">
+          {(r.builds ?? []).map((b) => {
+            const good = b.kind !== 'yours' && !b.error && (lower ? b.delta < 0 : b.delta > 0)
+            const clear = Math.abs(b.delta) > b.margin
+            return (
+              <div className={`tcrow${b.kind === 'yours' ? ' mine' : ''}${b.error ? ' err' : ''}`} key={b.id}>
+                <span className={`tag k-${b.kind}`}>{KIND_NAMES[b.kind]}</span>
+                <span className="tcname">
+                  <b>{b.name}</b>
+                  {b.tree && <span className="muted"> · {b.tree} {pointsText(b.points)}</span>}
+                  <br />
+                  <span className="muted small">
+                    {b.error ? b.error : `plays ${b.playstyle}${b.same ? ' · your talents' : ''}${b.kind === 'pasted' ? ` · ${b.talents}` : ''}`}
+                  </span>
+                </span>
+                {!b.error && (
+                  <>
+                    <span className="tcval">{fmt1(b.value)} <small className="muted">{METRIC_NAMES[r.metric]}</small></span>
+                    <span className={`tcd ${b.kind === 'yours' ? 'muted' : !clear ? 'tie' : good ? 'pos' : 'neg'}`}>
+                      {b.kind === 'yours' ? 'now' : <>{signed1(b.delta)} <small>± {fmt1(b.margin)}</small></>}
+                    </span>
+                    <button className="btn sm" type="button" title="Copy the talent string" onClick={() => copy(b)}>Copy</button>
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 
