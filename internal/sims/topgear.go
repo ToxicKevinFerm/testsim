@@ -29,7 +29,7 @@ type gearGroup struct {
 
 var gearGroups = []gearGroup{
 	{"Head", []proto.ItemSlot{proto.ItemSlot_ItemSlotHead}, proto.ItemSlot_ItemSlotHead},
-	{"Neck", []proto.ItemSlot{proto.ItemSlot_ItemSlotNeck}, -1},
+	{"Neck", []proto.ItemSlot{proto.ItemSlot_ItemSlotNeck}, proto.ItemSlot_ItemSlotNeck},
 	{"Shoulder", []proto.ItemSlot{proto.ItemSlot_ItemSlotShoulder}, proto.ItemSlot_ItemSlotShoulder},
 	{"Back", []proto.ItemSlot{proto.ItemSlot_ItemSlotBack}, proto.ItemSlot_ItemSlotBack},
 	{"Chest", []proto.ItemSlot{proto.ItemSlot_ItemSlotChest}, proto.ItemSlot_ItemSlotChest},
@@ -137,22 +137,38 @@ func TopGearSetup(e *character.Export, s *proto.IndividualSimSettings, spec prot
 	for _, g := range gearGroups {
 		slot := api.TopGearSlot{Slot: g.name, Items: bags[g.name]}
 		var items []*proto.UIItem
-		var wornEnchants []int32
+		// The enchants on the slot's items now, worn or carried, and which items have each.
+		var current []int32
+		on := map[int32][]string{}
+		have := func(en int32, name string) {
+			if en == 0 {
+				return
+			}
+			if !contains(current, en) {
+				current = append(current, en)
+			}
+			on[en] = append(on[en], name)
+		}
 		for _, s := range g.slots {
 			it := worn.GetItems()[s]
 			if it.GetId() == 0 {
 				continue
 			}
-			slot.Worn = append(slot.Worn, db.ItemRef(it.Id))
+			w := api.BagItem{Item: db.ItemRef(it.Id), Where: "worn", Slot: g.name}
+			if it.Enchant != 0 {
+				w.Enchant = enchantRef(db, it.Enchant)
+			}
+			slot.Worn = append(slot.Worn, w)
 			if ui := db.Items[it.Id]; ui != nil {
 				items = append(items, ui)
 			}
-			if it.Enchant != 0 && !contains(wornEnchants, it.Enchant) {
-				wornEnchants = append(wornEnchants, it.Enchant)
-			}
+			have(it.Enchant, w.Item.Name)
 		}
 		for _, b := range slot.Items {
 			items = append(items, db.Items[b.Item.ID])
+			if b.Enchant != nil {
+				have(b.Enchant.ID, b.Item.Name)
+			}
 		}
 		if g.enchantSlot >= 0 && (g.name != "Finger" || enchanter) {
 			seen := map[int32]bool{}
@@ -169,10 +185,18 @@ func TopGearSetup(e *character.Export, s *proto.IndividualSimSettings, spec prot
 					continue
 				}
 				seen[en.EffectId] = true
-				slot.Enchants = append(slot.Enchants, api.EnchantOption{ID: en.EffectId, Name: en.Name, Icon: en.Icon})
+				slot.Enchants = append(slot.Enchants, api.EnchantOption{ID: en.EffectId, Name: en.Name, Icon: en.Icon, On: on[en.EffectId]})
 			}
-			sort.Slice(slot.Enchants, func(i, j int) bool { return slot.Enchants[i].Name < slot.Enchants[j].Name })
-			for _, id := range append(wornEnchants, presets[g.enchantSlot]...) {
+			// The ones on an item now first, then by name.
+			sort.Slice(slot.Enchants, func(i, j int) bool {
+				a, b := slot.Enchants[i], slot.Enchants[j]
+				if (len(a.On) > 0) != (len(b.On) > 0) {
+					return len(a.On) > 0
+				}
+				return a.Name < b.Name
+			})
+			// What the items have on now stays an option: a slot's ticked enchants replace an item's own.
+			for _, id := range append(current, presets[g.enchantSlot]...) {
 				if seen[id] && !contains(slot.Defaults, id) {
 					slot.Defaults = append(slot.Defaults, id)
 				}
@@ -237,6 +261,13 @@ func TopGear(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Expor
 		return nil, err
 	}
 	base := req.BaseRequest.Raid.Parties[0].Players[0].Equipment
+	// The enchant each item has on now: in the bags and bank, and worn, for an item that moves to another slot.
+	carried := map[int32]int32{}
+	for _, it := range append(append([]*proto.ItemSpec{}, req.BulkSettings.Items...), base.Items...) {
+		if _, ok := carried[it.GetId()]; !ok && it.GetId() != 0 {
+			carried[it.Id] = it.Enchant
+		}
+	}
 	out := &api.TopGearResult{Metric: metric, Combinations: int32(len(req.Candidates) + 1)}
 	if len(req.Candidates) == 0 {
 		return nil, fmt.Errorf("nothing to try: no other item or enchant fits")
@@ -250,7 +281,7 @@ func TopGear(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Expor
 	out.Margin = rounds.Z95 * current.GetStdev() / math.Sqrt(float64(max(current.GetAggregatorData().GetN(), 1)))
 	listedBase := false
 	for _, r := range res.TopResults {
-		set := api.GearSet{Delta: r.PairedDiffToBaseline, Margin: rounds.Z95 * r.PairedErrorToBaseline, Swaps: swaps(base, r.Gear)}
+		set := api.GearSet{Delta: r.PairedDiffToBaseline, Margin: rounds.Z95 * r.PairedErrorToBaseline, Swaps: swaps(base, r.Gear, carried)}
 		set.Value = out.Current + set.Delta
 		if len(set.Swaps) == 0 {
 			listedBase = true
@@ -271,8 +302,9 @@ func TopGear(s *proto.IndividualSimSettings, spec proto.Spec, e *character.Expor
 	return out, nil
 }
 
-// What changes from the worn gear to the set, slot by slot: an item, or the enchant on the same item.
-func swaps(base, set *proto.EquipmentSpec) []api.Swap {
+// What changes from the worn gear to the set, slot by slot: an item with the enchant it goes on with, or the enchant
+// on the same item. carried holds the enchant each item has on now, so a swap tells one it has from one to apply.
+func swaps(base, set *proto.EquipmentSpec, carried map[int32]int32) []api.Swap {
 	db := gamedb.Get()
 	var out []api.Swap
 	for slot := 0; slot < len(SlotNames); slot++ {
@@ -291,7 +323,15 @@ func swaps(base, set *proto.EquipmentSpec) []api.Swap {
 			ref := db.ItemRef(from.Id)
 			sw.From = &ref
 		}
-		if en := to.GetEnchant(); en != 0 && en != from.GetEnchant() {
+		switch en := to.GetEnchant(); {
+		case en == 0:
+		case from.GetId() == to.Id:
+			// The same item: the swap is its enchant.
+			sw.Enchant = enchantRef(db, en)
+		case carried[to.Id] == en:
+			sw.Enchant, sw.Carried = enchantRef(db, en), true
+		default:
+			// A new item with an enchant it does not have yet, even one the item it replaces had.
 			sw.Enchant = enchantRef(db, en)
 		}
 		out = append(out, sw)

@@ -52,7 +52,11 @@ func BagCandidates(e *character.Export) []api.BagItem {
 				continue
 			}
 			seen[it.Id] = true
-			out = append(out, api.BagItem{Item: db.ItemRef(it.Id), Where: where, Slot: TypeSlotName(it.Type)})
+			bi := api.BagItem{Item: db.ItemRef(it.Id), Where: where, Slot: TypeSlotName(it.Type)}
+			if b.Item.Enchant != 0 {
+				bi.Enchant = enchantRef(db, b.Item.Enchant)
+			}
+			out = append(out, bi)
 		}
 	}
 	add(e.Bags, "bags")

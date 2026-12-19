@@ -289,6 +289,10 @@ h2 { font-size: 15px; color: var(--gold); }
 .tgench .pk { font-size: 11.5px; }
 .addench { background: var(--pane2); border: 1px dashed var(--edge2); color: var(--dim); border-radius: 6px; font-size: 11.5px; padding: 3px 6px; max-width: 100%; cursor: pointer; }
 .addench:hover, .addench:focus { color: var(--fg); border-color: var(--gold); outline: none; }
+.pk.cur { border-color: #1f6b30; }
+.pk .onmark { color: var(--green); font-weight: 700; margin-right: -2px; }
+.enmark { position: absolute; left: -1px; top: -1px; background: #0b2a12; color: var(--green); font: 700 9px var(--f-ui); padding: 0 3px; border-radius: 0 0 4px 0; border: 1px solid #1f6b30; line-height: 13px; }
+.todo { font-size: 10.5px; color: var(--amber); border: 1px solid #6b4a1a; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
 .tgfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .gain.flat { color: var(--dim); }
 .ench { color: var(--green); }

@@ -129,21 +129,26 @@ function SlotRow({ s, off, onToggle, ticked, onEnchants }: { s: TopGearSlot; off
     <div className="tgslot">
       <div className="tgname">{s.slot}</div>
       <div className="tgitems">
-        {(s.worn ?? []).map((it, k) => <Worn key={`w${k}`} it={it} />)}
+        {(s.worn ?? []).map((b, k) => <Worn key={`w${k}`} b={b} />)}
         {(s.items ?? []).map((b, k) => <Bag key={`${b.item.id}-${k}`} b={b} off={off.has(b.item.id)} onClick={() => onToggle(b.item.id)} />)}
       </div>
       {all.length > 0 && (
         <div className="tgench">
-          {ticked.map((id) => (
-            <span className="pk" key={id}>
-              <span className="nm">{shortEnchant(byId.get(id)?.name ?? `Enchant ${id}`)}</span>
-              <button type="button" aria-label="Remove" onClick={() => onEnchants(ticked.filter((x) => x !== id))}>×</button>
-            </span>
-          ))}
+          {ticked.map((id) => {
+            const on = byId.get(id)?.on ?? []
+            return (
+              <span className={`pk${on.length ? ' cur' : ''}`} key={id} {...(on.length ? tipProps(<><div className="g">{byId.get(id)?.name}</div><div>Already on {on.join(', ')}</div></>) : {})}>
+                {on.length > 0 && <span className="onmark" aria-label="Already on an item">✓</span>}
+                <span className="nm">{shortEnchant(byId.get(id)?.name ?? `Enchant ${id}`)}</span>
+                {on.length > 0 && <span className="c">on {on.length === 1 ? on[0] : `${on.length} items`}</span>}
+                <button type="button" aria-label="Remove" onClick={() => onEnchants(ticked.filter((x) => x !== id))}>×</button>
+              </span>
+            )
+          })}
           {rest.length > 0 && (
             <select className="addench" value="" aria-label={`Add an enchant to ${s.slot}`} onChange={(e) => e.target.value && onEnchants([...ticked, Number(e.target.value)])}>
               <option value="">{ticked.length ? '+ enchant' : 'Keep enchants · + try one'}</option>
-              {rest.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+              {rest.map((e) => <option key={e.id} value={e.id}>{e.name}{e.on?.length ? ` · on ${e.on.join(', ')}` : ''}</option>)}
             </select>
           )}
         </div>
@@ -155,11 +160,18 @@ function SlotRow({ s, off, onToggle, ticked, onEnchants }: { s: TopGearSlot; off
 // "Enchant Cloak - Agility" reads as "Agility"; an Arcanum or a kit keeps its name.
 const shortEnchant = (name: string) => name.replace(/^Enchant [^-]+ - /, '')
 
-function Worn({ it }: { it: ItemRef }) {
-  const q = quality(it.quality)
+function Worn({ b }: { b: BagItem }) {
+  const q = quality(b.item.quality)
+  const tip = (
+    <>
+      <div className={`n t-${q}`}>{b.item.name}</div>
+      {b.enchant && <div className="g">{b.enchant.name}</div>}
+      <div className="muted">Worn: always in</div>
+    </>
+  )
   return (
-    <span className="bagitem worn" {...tipProps(<><div className={`n t-${q}`}>{it.name}</div><div className="muted">Worn: always in</div></>)}>
-      <Icon icon={it.icon} className={`q-${q}`} />
+    <span className="bagitem worn" {...tipProps(tip)}>
+      <Icon icon={b.item.icon} className={`q-${q}`}>{b.enchant && <span className="enmark" aria-label="Enchanted">E</span>}</Icon>
     </span>
   )
 }
@@ -170,6 +182,7 @@ function Bag({ b, off, onClick }: { b: BagItem; off: boolean; onClick: () => voi
     <>
       <div className={`n t-${q}`}>{b.item.name}</div>
       <div>{b.slot}</div>
+      {b.enchant && <div className="g">{b.enchant.name}</div>}
       <div className="muted">In your {b.where === 'bank' ? 'bank' : 'bags'}</div>
       {off && <div className="o">Left out</div>}
     </>
@@ -177,6 +190,7 @@ function Bag({ b, off, onClick }: { b: BagItem; off: boolean; onClick: () => voi
   return (
     <button type="button" className={`bagitem${off ? ' off' : ''}`} onClick={onClick} aria-pressed={!off} aria-label={b.item.name} {...tipProps(tip)}>
       <Icon icon={b.item.icon} className={`q-${q}`}>
+        {b.enchant && <span className="enmark" aria-label="Enchanted">E</span>}
         <span className="check">✕</span>
       </Icon>
     </button>
@@ -191,7 +205,7 @@ const enchantOnly = (s: Swap) => !!s.from && s.from.id === s.to.id
 
 function swapText(s: Swap) {
   if (enchantOnly(s)) return `${s.slot}: enchant ${s.enchant ? shortEnchant(s.enchant.name) : ''}`
-  return s.to.name + (s.enchant ? ` with ${shortEnchant(s.enchant.name)}` : '')
+  return s.to.name + (s.enchant && !s.carried ? ` with ${shortEnchant(s.enchant.name)}` : '')
 }
 
 function Result({ ctx, sets, fight, metric }: { ctx: PaneCtx; sets: GearSet[]; fight: Fight; metric: Metric }) {
@@ -200,7 +214,8 @@ function Result({ ctx, sets, fight, metric }: { ctx: PaneCtx; sets: GearSet[]; f
   if (!best) return <div className="muted">Nothing to compare.</div>
   const swaps = best.swaps ?? []
   const itemSwaps = swaps.filter((s) => !enchantOnly(s))
-  const enchants = swaps.filter((s) => s.enchant)
+  // The enchants to apply: those not on the item already.
+  const enchants = swaps.filter((s) => s.enchant && !s.carried)
   const unit = METRIC_NAMES[metric]
   const good = (d: number) => (lowerFirst(metric) ? d < 0 : d > 0)
 
@@ -239,13 +254,15 @@ function Result({ ctx, sets, fight, metric }: { ctx: PaneCtx; sets: GearSet[]; f
                 <br />
                 <span className="muted small">
                   {enchantOnly(s) ? 'keep it, ' : s.from ? `replaces ${s.from.name}` : `goes in the empty ${s.slot} slot`}
-                  {s.enchant && <>{enchantOnly(s) ? '' : ', '}enchant <span className="ench">{shortEnchant(s.enchant.name)}</span></>}
+                  {s.enchant && (s.carried
+                    ? <>, already enchanted with <span className="ench">{shortEnchant(s.enchant.name)}</span></>
+                    : <>{enchantOnly(s) ? '' : ', '}enchant <span className="ench">{shortEnchant(s.enchant.name)}</span> <span className="todo">apply it</span></>)}
                 </span>
               </span>
             </div>
           ))}
           {enchants.length > 0 && (
-            <div className="muted small">The game set puts the items on; the enchants you apply yourself.</div>
+            <div className="muted small">The game set puts the items on; the {enchants.length === 1 ? 'enchant marked apply it' : `${enchants.length} enchants marked apply it`} you put on yourself.</div>
           )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {itemSwaps.length > 0 && <button className="btn gold" type="button" onClick={equip} disabled={sending}>{sending ? 'Sending…' : 'Make a set in game'}</button>}

@@ -145,9 +145,10 @@ type SpecSummary struct {
 }
 
 type BagItem struct {
-	Item  ItemRef `json:"item"`
-	Where string  `json:"where"` // bags or bank.
-	Slot  string  `json:"slot"`  // The slot it goes in, as GearSlot.Slot names it (Finger and Trinket without the number).
+	Item    ItemRef     `json:"item"`
+	Where   string      `json:"where"`   // bags, bank, or worn in Top Gear's slots.
+	Slot    string      `json:"slot"`    // The slot it goes in, as GearSlot.Slot names it (Finger and Trinket without the number).
+	Enchant *EnchantRef `json:"enchant"` // The enchant on it now; nil for none.
 }
 
 // Everything the character pane shows.
@@ -325,24 +326,27 @@ type Swap struct {
 	To   ItemRef  `json:"to"`
 	// The random suffix to put it on with; 0 keeps the one it carries in the bags, else its first.
 	SuffixID int32 `json:"suffixId,omitempty"`
-	// The enchant the set puts on it, when it differs from the one there now. To is From for a swap of the enchant alone.
+	// The enchant the item goes on with; for a swap of the enchant alone (To is From) the new one.
 	Enchant *EnchantRef `json:"enchant,omitempty"`
+	// The item has Enchant on already, in the bags, bank or another slot: nothing to apply.
+	Carried bool `json:"carried,omitempty"`
 }
 
 // What Top Gear can try in one slot group (Finger and Trinket hold both slots; Main Hand every weapon a main hand
 // takes).
 type TopGearSlot struct {
 	Slot     string          `json:"slot"`
-	Worn     []ItemRef       `json:"worn"`     // Always in.
+	Worn     []BagItem       `json:"worn"`     // Always in.
 	Items    []BagItem       `json:"items"`    // From the bags and bank.
 	Enchants []EnchantOption `json:"enchants"` // That fit an item here, by name; empty for a slot that takes none.
-	Defaults []int32         `json:"defaults"` // Ticked until the player picks: the worn ones and the spec's preset gear's.
+	Defaults []int32         `json:"defaults"` // Ticked until the player picks: the ones on the slot's items now and the spec's preset gear's.
 }
 
 type EnchantOption struct {
-	ID   int32  `json:"id"` // The effect id.
-	Name string `json:"name"`
-	Icon string `json:"icon"`
+	ID   int32    `json:"id"` // The effect id.
+	Name string   `json:"name"`
+	Icon string   `json:"icon"`
+	On   []string `json:"on"` // The slot's items, worn or carried, that have it on now.
 }
 
 type TopGearSetup struct {

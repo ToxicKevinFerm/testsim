@@ -123,8 +123,9 @@ export interface CharacterSummary {
 
 export interface BagItem {
   item: ItemRef
-  where: string
+  where: string // bags, bank, or worn in Top Gear's slots.
   slot: string
+  enchant: EnchantRef | null // The enchant on it now.
 }
 
 export interface Character extends CharacterSummary {
@@ -284,12 +285,13 @@ export interface Swap {
   to: ItemRef
   suffixId?: number // The random suffix to put it on with.
   enchant?: EnchantRef | null // The enchant the set puts on it, when it differs; to is from for a swap of the enchant alone.
+  carried?: boolean // The item has that enchant on already, in the bags or bank.
 }
 
 // What Top Gear can try in one slot group (Finger and Trinket hold both slots).
 export interface TopGearSlot {
   slot: string
-  worn: ItemRef[] | null // Always in.
+  worn: BagItem[] | null // Always in.
   items: BagItem[] | null // From the bags and bank.
   enchants: EnchantOption[] | null // That fit an item here, by name; empty for a slot that takes none.
   defaults: number[] | null // Ticked until the player picks: the worn ones and the spec's preset gear's.
@@ -299,6 +301,7 @@ export interface EnchantOption {
   id: number
   name: string
   icon: string
+  on: string[] | null // The slot's items, worn or carried, that have it on now.
 }
 
 export interface TopGearSetup {

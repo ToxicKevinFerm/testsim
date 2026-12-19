@@ -65,7 +65,9 @@ one boss. Choose items takes single items out, by name, source, zone, armor type
 ### Top Gear
 
 The best set from the gear, bags and bank for the fight, with each slot's ticked enchants tried on every item there:
-the swaps and enchants it makes, and the runners-up. Make a set in game puts the items on with `/wsl equip` after the
+the swaps and enchants it makes, and the runners-up. The enchants already on your items, worn or carried, start
+ticked and are marked with the item that has them (✓, and an E on the item); in the result an item that keeps its own
+enchant says so, and an enchant you still have to put on says apply it. Make a set in game puts the items on with `/wsl equip` after the
 next /reload; the enchants you apply yourself:
 
 ![Top Gear](docs/screenshots/top-gear.png)

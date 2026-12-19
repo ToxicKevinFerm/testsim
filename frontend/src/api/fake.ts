@@ -161,14 +161,14 @@ const vaelstrix: Character = {
     slot('Ranged', 16, I.satyrsBow, '+7 damage scope', [I.deepRifle, 31.2, 'Thunderhoof']),
   ],
   bags: [
-    { item: I.bloodseeker, where: 'bags', slot: 'Ranged' },
-    { item: I.handCannon, where: 'bank', slot: 'Ranged' },
-    { item: I.riphook, where: 'bags', slot: 'Ranged' },
-    { item: I.heart, where: 'bags', slot: 'Trinket' },
-    { item: I.markChosen, where: 'bank', slot: 'Trinket' },
-    { item: I.dalrend, where: 'bank', slot: 'Main Hand' },
-    { item: I.bsTunic, where: 'bags', slot: 'Chest' },
-    { item: I.shovelnose, where: 'bags', slot: 'Trinket' },
+    { item: I.bloodseeker, where: 'bags', slot: 'Ranged', enchant: null },
+    { item: I.handCannon, where: 'bank', slot: 'Ranged', enchant: null },
+    { item: I.riphook, where: 'bags', slot: 'Ranged', enchant: null },
+    { item: I.heart, where: 'bags', slot: 'Trinket', enchant: null },
+    { item: I.markChosen, where: 'bank', slot: 'Trinket', enchant: null },
+    { item: I.dalrend, where: 'bank', slot: 'Main Hand', enchant: null },
+    { item: I.bsTunic, where: 'bags', slot: 'Chest', enchant: null },
+    { item: I.shovelnose, where: 'bags', slot: 'Trinket', enchant: null },
   ],
   bankUpdated: now() - 3 * 86400,
   pet: '',
@@ -343,11 +343,11 @@ const ABILITIES: [string, string, number, number][] = [
 
 function fakeTopGearSetup(c: Character): TopGearSetup {
   const wearing = (slot: string) => c.gear?.find((g) => g.slot === slot)?.item ?? null
-  const en = (id: number, name: string): EnchantOption => ({ id, name, icon: '' })
+  const en = (id: number, name: string): EnchantOption => ({ id, name, icon: '', on: null })
   const slot = (name: string, worn: string[], items: [ItemRef, string][], enchants: EnchantOption[], defaults: number[]): TopGearSlot => ({
     slot: name,
-    worn: worn.map(wearing).filter((i): i is ItemRef => !!i),
-    items: items.map(([item, where]) => ({ item, where, slot: name })),
+    worn: worn.map(wearing).filter((i): i is ItemRef => !!i).map((item) => ({ item, where: 'worn', slot: name, enchant: null })),
+    items: items.map(([item, where]) => ({ item, where, slot: name, enchant: null })),
     enchants,
     defaults,
   })

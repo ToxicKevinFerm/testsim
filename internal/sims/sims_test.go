@@ -104,7 +104,8 @@ func TestQuickSimOfPresetCharacter(t *testing.T) {
 
 func TestUpgradeFinderAndBags(t *testing.T) {
 	e := exportOf(t, "sv_weave")
-	e.Bags = []character.BagEntry{{Item: character.ItemString{ID: 19107}}, {Item: character.ItemString{ID: 22321}}, {Item: character.ItemString{ID: 2099}}}
+	// The gun in the bags has Sniper Scope on already.
+	e.Bags = []character.BagEntry{{Item: character.ItemString{ID: 19107}}, {Item: character.ItemString{ID: 22321}}, {Item: character.ItemString{ID: 2099, Enchant: 664}}}
 	g, _ := ReadGroup(e, 1)
 	ps := g.Playstyle("sv_weave")
 	s, _, err := Settings(e, g, ps)
@@ -167,6 +168,26 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 	for _, slot := range tg.Slots {
 		t.Logf("top gear %s: %d worn, %d from bags, %d enchants, %d ticked", slot.Slot, len(slot.Worn), len(slot.Items), len(slot.Enchants), len(slot.Defaults))
 		enchants[slot.Slot] = slot.Defaults
+	}
+	for _, slot := range tg.Slots {
+		if slot.Slot != "Ranged" {
+			continue
+		}
+		gun := ""
+		for _, b := range slot.Items {
+			if b.Item.ID == 2099 && b.Enchant != nil {
+				gun = b.Item.Name
+			}
+		}
+		marked := false
+		for _, en := range slot.Enchants {
+			if en.ID == 664 {
+				marked = contains(en.On, gun)
+			}
+		}
+		if gun == "" || !contains(slot.Defaults, 664) || !marked {
+			t.Errorf("the bag gun's Sniper Scope: gun %q, ticked %v, marked on it %v", gun, contains(slot.Defaults, 664), marked)
+		}
 	}
 	opts := api.TopGearOptions{Enchants: enchants}
 	n, err := TopGearCount(s, e, f, opts)
