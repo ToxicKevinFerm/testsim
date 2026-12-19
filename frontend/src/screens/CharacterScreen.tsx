@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, errorText } from '../api/client'
-import type { Character, FightGroup, Instance, Status } from '../api/types'
+import type { Character, FightGroup, Status } from '../api/types'
 import { classColor, className, playstyleName, pointsText } from '../lib/format'
 import { go, TABS, type TabId } from '../lib/route'
 import { Icon } from '../ui/Icon'
@@ -21,7 +21,6 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
   const [char, setChar] = useState<Character | null>(null)
   const [error, setError] = useState('')
   const [fights, setFights] = useState<FightGroup[] | null>(null)
-  const [instances, setInstances] = useState<Instance[] | null>(null)
   const [group, setGroup] = useState<number | null>(null)
   const [tools, setTools] = useState<Record<number, Tools>>({})
   const charRef = useRef(char)
@@ -40,13 +39,6 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
       (f) => setFights(f ?? []),
       (e) => {
         setFights([])
-        toastError(errorText(e))
-      },
-    )
-    api.Instances(charKey).then(
-      (i) => setInstances(i ?? []),
-      (e) => {
-        setInstances([])
         toastError(errorText(e))
       },
     )
@@ -88,7 +80,6 @@ export function CharacterScreen({ charKey, tab, stamp, onStatus }: { charKey: st
         char,
         spec,
         fights,
-        instances,
         tools: t,
         patch: (k, v) => patchGroup(g, k, v),
         run: async (k: SimTool, fightId, fn) => {

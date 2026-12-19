@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/base64"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/wowsims/forever/sim"
 	"github.com/wowsims/forever/sim/core/proto"
 
+	"github.com/wowsims/forever-desktop/internal/api"
 	"github.com/wowsims/forever-desktop/internal/character"
 	"github.com/wowsims/forever-desktop/internal/simdata"
 )
@@ -109,25 +111,46 @@ func TestUpgradeFinderAndBags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cat := NewCatalog("/mnt/c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/ForeverDungeonJournal")
+	cat := NewCatalog("")
 	f, _ := cat.Fight(DefaultFight)
-	var zones []int32
-	for _, inst := range cat.Near(60) {
-		t.Logf("instance %s (%d) lvl %d-%d, %d bosses", inst.Name, inst.ZoneID, inst.MinLevel, inst.MaxLevel, len(inst.Bosses))
-		if !inst.Raid {
-			t.Errorf("%s is listed at level 60; only raids are", inst.Name)
-		}
-		if inst.ZoneID == 16871 {
-			zones = append(zones, inst.ZoneID)
-		}
+	setup := DropsSetup(e, s.Player.Equipment, RankingMetrics(g.Spec))
+	for _, n := range setup.Tree {
+		t.Logf("source %s: %d items, %d sources", n.Label, n.Items, len(n.Leaves))
 	}
-	up, err := UpgradeFinder(s, g.Spec, e, cat, f, zones, []string{"crafted"})
+	for _, p := range setup.Picks {
+		t.Logf("pick %s: %d sources", p.Label, len(p.Keys))
+	}
+	if len(setup.Tree) == 0 || setup.Tree[0].Key != catRaid {
+		t.Fatalf("the raids are not the first category")
+	}
+	if len(setup.Defaults) == 0 {
+		t.Fatalf("nothing is ticked by default")
+	}
+	up, err := UpgradeFinder(s, g.Spec, e, f, api.UpgradeOptions{Sources: setup.Defaults, Combined: true}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("upgrades: base %.1f, %d items in %.1f s", up.BaseDPS, up.Checked, up.Seconds)
-	for _, b := range up.Bosses {
-		t.Logf("  %s (%s) best %+.1f: %s %+.1f ± %.1f (%s)", b.Name, b.Zone, b.Best, b.Items[0].Item.Name, b.Items[0].DPS, b.Items[0].Stdev, b.Items[0].Slot)
+	t.Logf("upgrades: now %.1f ± %.1f, %d items, %d gear sets in %.1f s", up.Current, up.Margin, up.Checked, up.Candidates, up.Seconds)
+	if up.BestDrop != nil {
+		t.Logf("best drop %s %+.1f ± %.1f (%s)", up.BestDrop.Item.Name, up.BestDrop.Gain, up.BestDrop.Margin, up.BestDrop.Slot)
+	}
+	if up.FarmFirst != nil {
+		t.Logf("farm first %s (%s): %d of %d", up.FarmFirst.Label, up.FarmFirst.Detail, up.FarmFirst.Upgrades, up.FarmFirst.Total)
+	}
+	for _, c := range up.Cards {
+		if c.Upgrades == 0 {
+			continue
+		}
+		line := fmt.Sprintf("  %s (%s) %d of %d, loot %d, best %s %+.1f", c.Label, c.Detail, c.Upgrades, c.Total, c.LootTable, c.Best.Item.Name, c.Best.Gain)
+		if c.Combined != nil {
+			line += fmt.Sprintf(", together %+.1f ± %.1f (%d items, %d left out)", c.Combined.Gain, c.Combined.Margin, len(c.Combined.Items), len(c.Combined.LeftOut))
+		}
+		t.Log(line)
+	}
+	for _, it := range up.Items {
+		if it.Upgrade && it.Gain <= 0 {
+			t.Errorf("%s is an upgrade at %+.1f", it.Item.Name, it.Gain)
+		}
 	}
 	bags, err := BestInBags(s, e, f, nil)
 	if err != nil {

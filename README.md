@@ -6,8 +6,10 @@ on; the app picks the export up, sims it and shows:
 - **Your characters** across realms, with the last DPS of each.
 - **The character pane**: gear with upgrade badges, both talent specs (dual spec), the key stats with the hit cap, the
   talent trees, and the ways to play the spec (weave, turret, melee) simmed side by side.
-- **Upgrade Finder**: every item the bosses of the dungeons you pick drop, simmed in your gear one slot at a time,
-  grouped by boss.
+- **Upgrade Finder**: the site's Drops mode on your own gear. Pick where you can get loot (raids, dungeons, world
+  drops, quests, reputation, crafting, vendors, or one boss), and every item there you could wear is simmed by itself
+  in what you wear now. It shows your best drop, the boss or source to farm first, each source's gains, and with
+  Calculate combined gain what a boss's upgrades add worn together. Tanks rank on TPS, DTPS or TMI.
 - **Best in Bags**: pick the boss you fight; the app finds the best set in your bags, bank and gear for it, and puts
   it on in game on your next /reload.
 - **Quick Sim**: a damage meter of what you wear, against a practice target or any boss.
@@ -15,6 +17,27 @@ on; the app picks the export up, sims it and shows:
 Results go back to the game too: item tooltips show what an item adds, and `/wsl equip` puts on the set the app sent.
 
 The sim is [wowsims/forever](https://github.com/wowsims/forever), built in as a Go library and run on every core.
+
+## Upgrade Finder
+
+A level 60 Survival hunter in the preset raid gear, simmed against the 3 minute boss with the raids and
+Leatherworking ticked (the defaults at 60) and Calculate combined gain on.
+
+Each source is a card with every drop's gain in the character's gear; Farm first weighs a boss's upgrades against its
+whole loot table, and Together is what the boss's upgrades add worn at once:
+
+![The Upgrade Finder's sources view](docs/screenshots/upgrade-finder.png)
+
+The Items view lists the upgrades by slot, each with its 95% margin:
+
+![The Upgrade Finder's items view](docs/screenshots/upgrade-finder-items.png)
+
+All sources picks raids, dungeons (with their level), world drops, quests, crafting, reputation and vendors, down to
+one boss. Choose items takes single items out, by name, source, zone, armor type or item level:
+
+![Where to look](docs/screenshots/upgrade-finder-sources.png)
+
+![Choose items](docs/screenshots/upgrade-finder-items-dialog.png)
 
 ## How it fits together
 

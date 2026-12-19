@@ -1,11 +1,12 @@
-import type { BagsResult, Character, Fight, FightGroup, Instance, QuickSimResult, Spec, Status, UpgradeResult } from '../api/types'
+import type { BagsResult, Character, Fight, FightGroup, Metric, QuickSimResult, Spec, Status, UpgradeResult } from '../api/types'
 
 export type Job<T> = { running: boolean; result: T | null; fightId: string }
 
 // What one spec group's tools hold, kept above the tabs so a result survives a tab switch.
 export interface Tools {
   quick: Job<QuickSimResult>
-  upgrades: Job<UpgradeResult> & { zones: number[] | null; sources: string[] }
+  // sources null: the character's defaults. metric null: the spec's default.
+  upgrades: Job<UpgradeResult> & { sources: string[] | null; excluded: number[]; metric: Metric | null; combined: boolean; view: 'sources' | 'items' }
   bags: Job<BagsResult> & { exclude: number[] }
   compare: { running: boolean }
 }
@@ -15,7 +16,6 @@ export interface PaneCtx {
   char: Character
   spec: Spec
   fights: FightGroup[]
-  instances: Instance[] | null
   tools: Tools
   patch: <K extends keyof Tools>(k: K, v: Partial<Tools[K]>) => void
   run: <K extends SimTool>(k: K, fightId: string, fn: () => Promise<NonNullable<Tools[K]['result']>>) => Promise<NonNullable<Tools[K]['result']> | null>
@@ -36,7 +36,7 @@ export function emptyTools(groups: FightGroup[]): Tools {
   const practice = practiceFight(groups)
   return {
     quick: { running: false, result: null, fightId: practice },
-    upgrades: { running: false, result: null, fightId: practice, zones: null, sources: ['crafted'] },
+    upgrades: { running: false, result: null, fightId: practice, sources: null, excluded: [], metric: null, combined: false, view: 'sources' },
     bags: { running: false, result: null, fightId: allFights(groups)[0]?.id ?? '', exclude: [] },
     compare: { running: false },
   }

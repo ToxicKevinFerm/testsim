@@ -98,9 +98,8 @@ The UI calls these through `frontend/src/api/client.ts`: Wails bindings in the a
 | `SetPlaystyle` | `key string, group int, playstyle string` | `Character` |
 | `QuickSim` | `key string, group int, fightId string` | `QuickSimResult` |
 | `ComparePlaystyles` | `key string, group int, fightId string` | `Playstyle[]` with `dps` filled |
-| `Instances` | `key string` | `Instance[]`: the raids first, then dungeons |
-| `Sources` | `key string` | `Source[]`: crafted, PvP, reputation, vendor and quest gear, with how many items each |
-| `UpgradeFinder` | `key string, group int, fightId string, zoneIds int32[], sources string[]` | `UpgradeResult` |
+| `DropsSetup` | `key string, group int` | `DropsSetup`: the sources tree (the site's Drops keys), the quick picks, the defaults for the character, every item there and the metrics the spec ranks on |
+| `UpgradeFinder` | `key string, group int, fightId string, opts UpgradeOptions` | `UpgradeResult`; `Status.progress` follows the run |
 | `BestInBags` | `key string, group int, fightId string, excludeItemIds int32[]` | `BagsResult` |
 | `SimLink` | `key string, group int, fightId string, swaps Swap[]` | `string`: the site's link to exactly what the app sims, with the swaps made |
 | `SendSetToGame` | `key string, name string, swaps Swap[]` | `Status` (writes the inbox) |

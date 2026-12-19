@@ -5,9 +5,9 @@ import type {
   Character,
   CharacterSummary,
   FightGroup,
-  Instance,
+  DropsSetup,
   Update,
-  Source,
+  UpgradeOptions,
   Playstyle,
   QuickSimResult,
   Status,
@@ -52,10 +52,9 @@ export const api = {
   InstallUpdate: () => call<Update>('InstallUpdate'),
   SimLink: (key: string, group: number, fightId: string, swaps: Swap[]) => call<string>('SimLink', key, group, fightId, swaps),
   SetRuleset: (region: string, realm: string, ruleset: string) => call<CharacterSummary[] | null>('SetRuleset', region, realm, ruleset),
-  Instances: (key: string) => call<Instance[] | null>('Instances', key),
-  Sources: (key: string) => call<Source[] | null>('Sources', key),
-  UpgradeFinder: (key: string, group: number, fightId: string, zoneIds: number[], sources: string[]) =>
-    call<UpgradeResult>('UpgradeFinder', key, group, fightId, zoneIds, sources),
+  DropsSetup: (key: string, group: number) => call<DropsSetup>('DropsSetup', key, group),
+  UpgradeFinder: (key: string, group: number, fightId: string, opts: UpgradeOptions) =>
+    call<UpgradeResult>('UpgradeFinder', key, group, fightId, opts),
   BestInBags: (key: string, group: number, fightId: string, excludeItemIds: number[]) =>
     call<BagsResult>('BestInBags', key, group, fightId, excludeItemIds),
   SendSetToGame: (key: string, name: string, swaps: Swap[]) => call<Status>('SendSetToGame', key, name, swaps),

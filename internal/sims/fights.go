@@ -203,15 +203,6 @@ func (c *Catalog) Near(level int32) []*Instance {
 	return out
 }
 
-func (c *Catalog) Instance(zoneID int32) *Instance {
-	for _, inst := range c.Instances {
-		if inst.ZoneID == zoneID {
-			return inst
-		}
-	}
-	return nil
-}
-
 var mobTypes = map[string]proto.MobType{
 	"Beast": proto.MobType_MobTypeBeast, "Demon": proto.MobType_MobTypeDemon, "Dragonkin": proto.MobType_MobTypeDragonkin,
 	"Elemental": proto.MobType_MobTypeElemental, "Giant": proto.MobType_MobTypeGiant, "Humanoid": proto.MobType_MobTypeHumanoid,

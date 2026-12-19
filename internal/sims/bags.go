@@ -5,6 +5,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/bulk"
 	"github.com/wowsims/forever/sim/core/proto"
 
@@ -63,6 +64,14 @@ func BagCandidates(e *character.Export) []api.BagItem {
 	add(e.Bank, "bank")
 	return out
 }
+
+func classWeapons(c proto.Class) map[proto.WeaponType]core.EligibleWeaponType {
+	return core.ClassWeaponTypeCapabilities[c]
+}
+func classRanged(c proto.Class) []proto.RangedWeaponType {
+	return core.ClassRangedWeaponTypeCapabilities[c]
+}
+func classArmor(c proto.Class) []proto.ArmorType { return core.ClassArmorTypeCapabilities[c] }
 
 // Whether the class can wear the item at the character's level: the class rules the sim's UI applies
 // (canEquipItem in ui/sim/proto/items.ts).

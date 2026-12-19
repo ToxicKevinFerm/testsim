@@ -10,6 +10,7 @@ export interface Status {
   lastExportCharacter: string
   inboxPending: boolean
   busy: string
+  progress: number // 0..1 of the sim running now, when it reports it.
   version: string
   simVersion: string
 }
@@ -182,42 +183,96 @@ export interface QuickSimResult {
   stats: Stat[] | null
 }
 
-export interface Instance {
-  zoneId: number
-  name: string
-  icon: string
-  bosses: number
-  minLevel: number
-  maxLevel: number
-  raid: boolean
+// A node of the Upgrade Finder's sources: a category, a zone, or a source (a leaf) such as a boss, a profession or a
+// faction. Keys are the site's Drops keys, such as drop:16597:249787 or crafted:165.
+export interface SourceNode {
+  key: string
+  label: string
+  detail: string // A source's zone or category.
+  items: number // The items under it the character could wear, each once.
+  level: number // A dungeon's level; 0 otherwise.
+  leaves: string[] | null // The source keys under it; a source lists itself.
+  children: SourceNode[] | null
 }
 
-export interface Source {
+export interface QuickPick {
   id: string
-  name: string
-  items: number
+  label: string
+  keys: string[] | null
 }
 
-export interface ItemUpgrade {
+export interface DropItem {
   item: ItemRef
   slot: string
-  dps: number
-  stdev: number
+  ilvl: number
+  armor: string // Cloth, Leather, Mail, Plate; Unknown for anything but armor.
+  sources: string[] | null
+  worn: boolean
+  suffix: boolean // Rolls a random suffix; every one is simmed and the best kept.
 }
 
-export interface BossUpgrades {
-  npcId: number
-  name: string
-  zone: string
+export interface DropsSetup {
+  tree: SourceNode[] | null
+  picks: QuickPick[] | null
+  defaults: string[] | null
+  items: DropItem[] | null
+  metrics: Metric[] | null // The default first.
+}
+
+export type Metric = 'dps' | 'tps' | 'dtps' | 'tmi'
+
+export interface UpgradeOptions {
+  sources: string[]
+  excluded: number[]
+  metric: Metric
+  combined: boolean
+}
+
+export interface ItemGain {
+  item: ItemRef
+  suffix: string
+  suffixId: number
+  slot: string
+  gain: number // The metric with it on minus now; for DTPS and TMI a gain is negative.
+  margin: number // 95%.
+  pct: number
+  upgrade: boolean
+  worn: boolean
+  sources: string[] | null
+}
+
+export interface CombinedGain {
+  gain: number
+  margin: number
+  pct: number
+  proven: boolean
+  items: ItemRef[] | null
+  leftOut: ItemRef[] | null
+}
+
+export interface SourceCard {
+  key: string
+  label: string
+  detail: string
   icon: string
-  best: number
-  items: ItemUpgrade[] | null
+  items: ItemGain[] | null // Best first, then the worn ones.
+  upgrades: number
+  total: number
+  lootTable: number
+  best: ItemGain | null
+  combined: CombinedGain | null
 }
 
 export interface UpgradeResult {
-  baseDps: number
-  bosses: BossUpgrades[] | null
+  metric: Metric
+  current: number
+  currentMargin: number
+  bestDrop: ItemGain | null
+  farmFirst: SourceCard | null
+  cards: SourceCard[] | null // Recommended order.
+  items: ItemGain[] | null // By gain.
   checked: number
+  candidates: number
   seconds: number
 }
 
@@ -225,6 +280,7 @@ export interface Swap {
   slot: string
   from: ItemRef | null
   to: ItemRef
+  suffixId?: number // The random suffix to put it on with.
 }
 
 export interface BagSet {

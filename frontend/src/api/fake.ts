@@ -4,21 +4,24 @@ import type {
   Ability,
   BagSet,
   BagsResult,
-  BossUpgrades,
   Character,
   CharacterSummary,
+  DropsSetup,
   Fight,
   FightGroup,
   GearSlot,
-  Instance,
+  ItemGain,
   ItemRef,
   Playstyle,
   QuickSimResult,
+  SourceCard,
+  SourceNode,
   Spec,
   Stat,
   Status,
   Swap,
   Tree,
+  UpgradeOptions,
   UpgradeResult,
 } from './types'
 
@@ -39,6 +42,7 @@ const status: Status = {
   lastExportCharacter: empty ? '' : 'Vaelstrix',
   inboxPending: !empty,
   busy: '',
+  progress: 0,
   version: '0.1.0',
   simVersion: '32522a2dbc',
 }
@@ -249,29 +253,76 @@ const FIGHTS: FightGroup[] = [
 const allFights = () => FIGHTS.flatMap((g) => g.fights ?? [])
 const fightById = (id: string) => allFights().find((f) => f.id === id) ?? allFights()[0]
 
-const INSTANCES: Instance[] = [
-  { zoneId: 9001, name: "The Shaper's Terrace", icon: 'ability_hunter_pet_tallstrider', bosses: 10, minLevel: 58, maxLevel: 60, raid: false },
-  { zoneId: 9002, name: 'Blackmaw Hold', icon: 'ability_hunter_pet_boar', bosses: 7, minLevel: 56, maxLevel: 60, raid: false },
-  { zoneId: 229, name: 'Blackrock Spire', icon: 'inv_misc_head_dragon_black', bosses: 26, minLevel: 55, maxLevel: 60, raid: false },
-  { zoneId: 289, name: 'Scholomance', icon: 'spell_shadow_summonimp', bosses: 15, minLevel: 55, maxLevel: 60, raid: false },
-  { zoneId: 329, name: 'Stratholme', icon: 'spell_shadow_twilight', bosses: 20, minLevel: 55, maxLevel: 60, raid: false },
-  { zoneId: 109, name: 'Sunken Temple', icon: 'inv_misc_head_dragon_01', bosses: 12, minLevel: 45, maxLevel: 53, raid: false },
-  { zoneId: 349, name: 'Maraudon', icon: 'spell_nature_stranglevines', bosses: 9, minLevel: 41, maxLevel: 51, raid: false },
-]
+// ----- upgrade finder -----
 
-const up = (it: ItemRef, slot: string, dps: number) => ({ item: it, slot, dps, stdev: 0.9 })
-const BOSSES: (BossUpgrades & { zoneId: number })[] = [
-  { zoneId: 9001, npcId: 1, name: 'Thunderhoof', zone: "The Shaper's Terrace", icon: 'ability_hunter_pet_tallstrider', best: 31.2, items: [up(I.deepRifle, 'Ranged', 31.2), up(I.dinofrill, 'Head', 9.8)] },
-  { zoneId: 9002, npcId: 2, name: 'Bonesnout the Unbroken', zone: 'Blackmaw Hold', icon: 'ability_hunter_pet_boar', best: 18.5, items: [up(I.tuskblade, 'Main Hand', 18.5), up(I.shovelnose, 'Trinket', 11.3)] },
-  { zoneId: 9001, npcId: 3, name: 'Bolt', zone: "The Shaper's Terrace", icon: 'spell_nature_lightning', best: 16.9, items: [up(I.boltEye, 'Trinket', 16.9)] },
-  { zoneId: 9001, npcId: 4, name: 'Venomridge', zone: "The Shaper's Terrace", icon: 'ability_hunter_pet_spider', best: 12.4, items: [up(I.venomRing, 'Finger', 12.4), up(I.octoclaw, 'Feet', 6.1)] },
-  { zoneId: 9001, npcId: 5, name: 'Titanosaur', zone: "The Shaper's Terrace", icon: 'ability_hunter_pet_crocolisk', best: 10.7, items: [up(I.titanoPendant, 'Neck', 10.7)] },
-  { zoneId: 9002, npcId: 6, name: 'Impaan the Imprisoner', zone: 'Blackmaw Hold', icon: 'spell_shadow_summonimp', best: 7.4, items: [up(I.impishHood, 'Head', 7.4)] },
-  { zoneId: 9002, npcId: 7, name: 'Blackmaw Behemoth', zone: 'Blackmaw Hold', icon: 'ability_hunter_pet_bear', best: 5.0, items: [up(I.blackmawBelt, 'Waist', 5.0), up(I.behemothBones, 'Trinket', 2.2)] },
-  { zoneId: 229, npcId: 8, name: 'General Drakkisath', zone: 'Blackrock Spire', icon: 'inv_misc_head_dragon_black', best: 4.1, items: [up(item(13965, "Blackhand's Breadth", 'inv_misc_gem_bloodstone_01'), 'Trinket', 4.1)] },
-  { zoneId: 9001, npcId: 9, name: 'King Op', zone: "The Shaper's Terrace", icon: 'ability_hunter_pet_gorilla', best: -2.0, items: [up(I.albinoGrips, 'Hands', -2.0)] },
-  { zoneId: 289, npcId: 10, name: 'Darkmaster Gandling', zone: 'Scholomance', icon: 'spell_shadow_twilight', best: 0, items: [] },
+// Sources as the app keys them: zone 9001 and 9002 are raids, 229 a dungeon; crafted:165 is Leatherworking.
+type FakeSource = { key: string; label: string; detail: string; cat: 'drop_raid' | 'drop_dungeon' | 'crafted' | 'rep'; zone?: string; level?: number; loot: [ItemRef, string, number][] }
+const FAKE_SOURCES: FakeSource[] = [
+  { key: 'drop:9001:1', label: 'Thunderhoof', detail: "The Shaper's Terrace", cat: 'drop_raid', zone: 'drop:9001', loot: [[I.deepRifle, 'Ranged', 31.2], [I.dinofrill, 'Head', 9.8], [I.albinoGrips, 'Hands', -2.0]] },
+  { key: 'drop:9001:3', label: 'Bolt', detail: "The Shaper's Terrace", cat: 'drop_raid', zone: 'drop:9001', loot: [[I.boltEye, 'Trinket 2', 16.9]] },
+  { key: 'drop:9001:4', label: 'Venomridge', detail: "The Shaper's Terrace", cat: 'drop_raid', zone: 'drop:9001', loot: [[I.venomRing, 'Finger 1', 12.4], [I.octoclaw, 'Feet', 6.1]] },
+  { key: 'drop:9001:5', label: 'Titanosaur', detail: "The Shaper's Terrace", cat: 'drop_raid', zone: 'drop:9001', loot: [[I.titanoPendant, 'Neck', 10.7]] },
+  { key: 'drop:9002:2', label: 'Bonesnout the Unbroken', detail: 'Blackmaw Hold', cat: 'drop_raid', zone: 'drop:9002', loot: [[I.tuskblade, 'Main Hand', 18.5], [I.shovelnose, 'Trinket 1', 11.3]] },
+  { key: 'drop:9002:6', label: 'Impaan the Imprisoner', detail: 'Blackmaw Hold', cat: 'drop_raid', zone: 'drop:9002', loot: [[I.impishHood, 'Head', 7.4]] },
+  { key: 'drop:9002:7', label: 'Blackmaw Behemoth', detail: 'Blackmaw Hold', cat: 'drop_raid', zone: 'drop:9002', loot: [[I.blackmawBelt, 'Waist', 5.0], [I.behemothBones, 'Trinket 1', 0.4]] },
+  { key: 'drop:229:8', label: 'General Drakkisath', detail: 'Blackrock Spire', cat: 'drop_dungeon', zone: 'drop:229', level: 60, loot: [[item(13965, "Blackhand's Breadth", 'inv_misc_gem_bloodstone_01'), 'Trinket 2', 4.1]] },
+  { key: 'drop:229:9', label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire', cat: 'drop_dungeon', zone: 'drop:229', level: 60, loot: [[I.dalrend, 'Main Hand', -6.2]] },
+  { key: 'crafted:165', label: 'Leatherworking', detail: 'Crafted', cat: 'crafted', loot: [[I.savageChain, 'Chest', 3.2]] },
+  { key: 'rep:529', label: 'Argent Dawn', detail: 'Reputation', cat: 'rep', loot: [[I.markChosen, 'Trinket 2', 1.1]] },
 ]
+const CAT_NAMES = { drop_raid: 'Raids', drop_dungeon: 'Dungeons', crafted: 'Crafted', rep: 'Reputation' }
+const ZONE_NAMES: Record<string, string> = { 'drop:9001': "The Shaper's Terrace", 'drop:9002': 'Blackmaw Hold', 'drop:229': 'Blackrock Spire' }
+
+function fakeSetup(): DropsSetup {
+  const node = (key: string, label: string, detail: string, children: SourceNode[], items: number, level = 0): SourceNode => ({
+    key, label, detail, items, level, children, leaves: children.length ? children.flatMap((c) => c.leaves ?? []) : [key],
+  })
+  const leaf = (s: FakeSource) => node(s.key, s.label, s.detail, [], s.loot.length)
+  const tree = (Object.keys(CAT_NAMES) as FakeSource['cat'][]).map((cat) => {
+    const of = FAKE_SOURCES.filter((s) => s.cat === cat)
+    const zones = [...new Set(of.map((s) => s.zone).filter(Boolean))] as string[]
+    const children = zones.length
+      ? zones.map((z) => { const ls = of.filter((s) => s.zone === z); return node(z, ZONE_NAMES[z], CAT_NAMES[cat], ls.map(leaf), ls.reduce((n, s) => n + s.loot.length, 0), ls[0].level) })
+      : of.map(leaf)
+    return node(cat, CAT_NAMES[cat], '', children, of.reduce((n, s) => n + s.loot.length, 0))
+  })
+  const raidKeys = FAKE_SOURCES.filter((s) => s.cat === 'drop_raid').map((s) => s.key)
+  return {
+    tree,
+    picks: [
+      { id: 'drop:9001', label: "The Shaper's Terrace", keys: tree[0].children![0].leaves },
+      { id: 'drop:9002', label: 'Blackmaw Hold', keys: tree[0].children![1].leaves },
+      { id: 'endgame_dungeons', label: 'Endgame dungeons', keys: tree[1].leaves },
+      { id: 'my_professions', label: 'My professions', keys: ['crafted:165'] },
+      { id: 'reputation', label: 'Reputation', keys: ['rep:529'] },
+    ],
+    defaults: [...raidKeys, 'crafted:165'],
+    items: FAKE_SOURCES.flatMap((s) => s.loot.map(([it, slot]) => ({ item: it, slot: slot.replace(/ \d$/, ''), ilvl: 63, armor: /Head|Feet|Waist|Hands|Chest/.test(slot) ? 'Mail' : 'Unknown', sources: [s.key], worn: false, suffix: false }))),
+    metrics: ['dps'],
+  }
+}
+
+function fakeUpgrades(key: string, opts: UpgradeOptions): UpgradeResult {
+  const picked = new Set(opts.sources)
+  const out = new Set(opts.excluded)
+  const current = find(key).dps
+  const gain = (s: FakeSource, [it, slot, d]: [ItemRef, string, number]): ItemGain => ({
+    item: it, suffix: '', suffixId: 0, slot, gain: d, margin: 2.4, pct: (d / current) * 100, upgrade: d > 2.4, worn: false, sources: [`${s.label} (${s.detail})`],
+  })
+  const cards: SourceCard[] = FAKE_SOURCES.filter((s) => picked.has(s.key)).map((s) => {
+    const items = s.loot.filter(([it]) => !out.has(it.id)).map((l) => gain(s, l)).sort((a, b) => b.gain - a.gain)
+    const ups = items.filter((g) => g.upgrade)
+    const combined = opts.combined && ups.length > 1
+      ? { gain: ups.reduce((n, g) => n + g.gain, 0) * 0.93, margin: 3.1, pct: 3.6, proven: true, items: ups.map((g) => g.item), leftOut: [] }
+      : null
+    return { key: s.key, label: s.label, detail: s.detail, icon: s.loot[0][0].icon, items, upgrades: ups.length, total: items.length, lootTable: s.loot.length + 9, best: ups[0] ?? null, combined }
+  }).filter((c) => c.total > 0).sort((a, b) => Number(b.upgrades > 0) - Number(a.upgrades > 0) || (b.items![0].gain - a.items![0].gain))
+  const items = cards.flatMap((c) => c.items ?? []).sort((a, b) => b.gain - a.gain)
+  return {
+    metric: 'dps', current, currentMargin: 0.9, bestDrop: items[0]?.upgrade ? items[0] : null, farmFirst: cards[0]?.upgrades ? cards[0] : null,
+    cards, items, checked: items.length, candidates: items.length + 4, seconds: 12.4,
+  }
+}
 
 const ABILITIES: [string, string, number, number][] = [
   ['Auto Shot', 'ability_whirlwind', 35, 61], ['Raptor Strike', 'ability_meleedamage', 15, 28], ['Multi-Shot', 'ability_upgrademoonglaive', 14, 17],
@@ -327,12 +378,7 @@ const methods: Record<string, (...a: never[]) => unknown> = {
   SimLink: () => 'https://www.wowsims.com/forever/hunter/dps/',
   CheckUpdate: () => ({ available: false, current: '0.0.0-dev', latest: '', url: '', notes: '', installable: false, progress: 0, ready: false, error: '' }),
   InstallUpdate: () => { throw new Error('No update is ready yet') },
-  Instances: () => INSTANCES,
-  Sources: () => [
-    { id: 'crafted', name: 'Crafted', items: 64 },
-    { id: 'pvp', name: 'PvP', items: 41 },
-    { id: 'rep', name: 'Reputation', items: 23 },
-  ],
+  DropsSetup: () => fakeSetup(),
   SetPlaystyle: (key: string, group: number, id: string) => {
     const c = find(key)
     const s = specOf(key, group)
@@ -363,11 +409,7 @@ const methods: Record<string, (...a: never[]) => unknown> = {
     for (const p of s.playstyles ?? []) if (p.usable && !p.dps) p.dps = 942
     return s.playstyles ?? []
   },
-  UpgradeFinder: (key: string, _group: number, _fightId: string, zoneIds: number[]): UpgradeResult => {
-    const zones = new Set(zoneIds)
-    const bosses = BOSSES.filter((b) => zones.has(b.zoneId)).map(({ zoneId: _z, ...b }) => b)
-    return { baseDps: find(key).dps, bosses, checked: bosses.reduce((n, b) => n + (b.items?.length ?? 0), 0) * 4 + 6, seconds: 7.2 }
-  },
+  UpgradeFinder: (key: string, _group: number, _fightId: string, opts: UpgradeOptions): UpgradeResult => fakeUpgrades(key, opts),
   BestInBags: (key: string, _group: number, fightId: string, exclude: number[]): BagsResult => {
     const c = find(key)
     const sets = bagSets(c, fightById(fightId), new Set(exclude))
@@ -387,8 +429,12 @@ export async function fakeCall(method: string, args: unknown[]): Promise<unknown
   if (!fn) throw new Error(`The fake backend has no ${method}`)
   if (SLOW.has(method)) {
     status.busy = `${BUSY[method]} for ${String(args[0]).split('/')[1] ?? ''}`
-    await sleep(1000)
+    for (let i = 1; i <= 10; i++) {
+      await sleep(100)
+      status.progress = method === 'UpgradeFinder' ? i / 10 : 0
+    }
     status.busy = ''
+    status.progress = 0
   } else {
     await sleep(60)
   }

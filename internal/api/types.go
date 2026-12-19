@@ -13,6 +13,7 @@ type Status struct {
 	LastExportCharacter string   `json:"lastExportCharacter"` // The character that export was from.
 	InboxPending        bool     `json:"inboxPending"`        // The app wrote results the game has not loaded yet (no /reload since).
 	Busy                string   `json:"busy"`                // What the app is simming now, such as "Quick Sim for Vaelstrix"; "" when idle.
+	Progress            float64  `json:"progress"`            // 0..1 of the sim running now, for the sims that report it; 0 otherwise.
 	Version             string   `json:"version"`             // The app's version.
 	SimVersion          string   `json:"simVersion"`          // The wowsims/forever commit the sim is built from.
 }
@@ -208,7 +209,7 @@ type QuickSimResult struct {
 	Stats      []Stat    `json:"stats"`
 }
 
-// A dungeon or raid the Upgrade Finder can look in.
+// A dungeon or raid, whose bosses are fights.
 type Instance struct {
 	ZoneID   int32  `json:"zoneId"`
 	Name     string `json:"name"`
@@ -219,40 +220,109 @@ type Instance struct {
 	Raid     bool   `json:"raid"`
 }
 
-// Gear from outside dungeons and raids the Upgrade Finder can also look at.
-type Source struct {
-	ID    string `json:"id"` // crafted, pvp, rep, vendor or quest.
-	Name  string `json:"name"`
-	Items int32  `json:"items"` // How many the character could wear.
+// A node of the Upgrade Finder's sources: a category, a zone, or a source (a leaf) such as a boss, a profession or a
+// faction. Keys are the site's Drops keys, such as drop:16597:249787 or crafted:165.
+type SourceNode struct {
+	Key      string       `json:"key"`
+	Label    string       `json:"label"`
+	Detail   string       `json:"detail"` // A source's zone or category.
+	Items    int32        `json:"items"`  // The items under it the character could wear, each once.
+	Level    int32        `json:"level"`  // A dungeon's level: its loot's highest required level. 0 otherwise.
+	Leaves   []string     `json:"leaves"` // The source keys under it; a source lists itself.
+	Children []SourceNode `json:"children"`
 }
 
-type ItemUpgrade struct {
-	Item  ItemRef `json:"item"`
-	Slot  string  `json:"slot"`
-	DPS   float64 `json:"dps"`   // Over what the character wears; negative for a loss.
-	Stdev float64 `json:"stdev"` // Of that difference.
+// A one-click selection: a raid, the endgame dungeons, the character's professions...
+type QuickPick struct {
+	ID    string   `json:"id"`
+	Label string   `json:"label"`
+	Keys  []string `json:"keys"`
 }
 
-type BossUpgrades struct {
-	NpcID int32         `json:"npcId"`
-	Name  string        `json:"name"`
-	Zone  string        `json:"zone"` // The raid or dungeon, or the kind of source: Crafted, PvP, Reputation, Vendor, Quest.
-	Icon  string        `json:"icon"`
-	Best  float64       `json:"best"`
-	Items []ItemUpgrade `json:"items"` // Best first.
+// An item the character could get, as the item list shows it.
+type DropItem struct {
+	Item    ItemRef  `json:"item"`
+	Slot    string   `json:"slot"` // As BagItem.Slot names it.
+	Ilvl    int32    `json:"ilvl"`
+	Armor   string   `json:"armor"`   // Cloth, Leather, Mail, Plate; Unknown for anything but armor.
+	Sources []string `json:"sources"` // Its source keys.
+	Worn    bool     `json:"worn"`    // Worn now, so never simmed.
+	Suffix  bool     `json:"suffix"`  // Rolls a random suffix; every one is simmed and the best kept.
+}
+
+// Where the character's gear can come from.
+type DropsSetup struct {
+	Tree     []SourceNode `json:"tree"`
+	Picks    []QuickPick  `json:"picks"`
+	Defaults []string     `json:"defaults"` // The source keys ticked until the player picks their own.
+	Items    []DropItem   `json:"items"`    // By name.
+	Metrics  []string     `json:"metrics"`  // What the spec can rank on: dps, and for a tank tps, dtps and tmi.
+}
+
+type UpgradeOptions struct {
+	Sources  []string `json:"sources"`  // Source keys.
+	Excluded []int32  `json:"excluded"` // Items the player took out.
+	Metric   string   `json:"metric"`   // dps, tps, dtps or tmi; "" is dps.
+	Combined bool     `json:"combined"` // Also sim each source's upgrades worn together.
+}
+
+// One item as the run simmed it, in its best slot (and suffix).
+type ItemGain struct {
+	Item     ItemRef  `json:"item"`
+	Suffix   string   `json:"suffix"`   // The random suffix it was simmed with, such as "of the Monkey"; "" for none.
+	SuffixID int32    `json:"suffixId"` // Its id, 0 for none.
+	Slot     string   `json:"slot"`
+	Gain     float64  `json:"gain"`    // The metric with it on minus now; for DTPS and TMI a gain is negative.
+	Margin   float64  `json:"margin"`  // The 95% margin of Gain.
+	Pct      float64  `json:"pct"`     // Gain in percent of now.
+	Upgrade  bool     `json:"upgrade"` // Better than now by more than the margin.
+	Worn     bool     `json:"worn"`    // Already worn: listed on its source's card, not simmed.
+	Sources  []string `json:"sources"` // The run's sources of it, as "Boss (Zone)".
+}
+
+// A source's upgrades worn together.
+type CombinedGain struct {
+	Gain    float64   `json:"gain"`
+	Margin  float64   `json:"margin"`
+	Pct     float64   `json:"pct"`
+	Proven  bool      `json:"proven"`
+	Items   []ItemRef `json:"items"`
+	LeftOut []ItemRef `json:"leftOut"` // Upgrades that clash with a better one, such as a second unique ring.
+}
+
+// A source's card: every item of it the run simmed, best first, then the worn ones.
+type SourceCard struct {
+	Key       string        `json:"key"`
+	Label     string        `json:"label"`
+	Detail    string        `json:"detail"`
+	Icon      string        `json:"icon"`
+	Items     []ItemGain    `json:"items"`
+	Upgrades  int32         `json:"upgrades"`
+	Total     int32         `json:"total"`     // Items on the card, worn ones included.
+	LootTable int32         `json:"lootTable"` // Items the source has in all, for any class.
+	Best      *ItemGain     `json:"best"`      // nil when nothing on the card is an upgrade.
+	Combined  *CombinedGain `json:"combined"`  // nil unless asked for and two or more upgrades fit together.
 }
 
 type UpgradeResult struct {
-	BaseDPS float64        `json:"baseDps"`
-	Bosses  []BossUpgrades `json:"bosses"`  // Best first; bosses with no upgrade last.
-	Checked int32          `json:"checked"` // Items simmed.
-	Seconds float64        `json:"seconds"`
+	Metric     string       `json:"metric"`
+	Current    float64      `json:"current"`       // The metric in the worn gear.
+	Margin     float64      `json:"currentMargin"` // Its 95% margin.
+	BestDrop   *ItemGain    `json:"bestDrop"`      // nil when nothing upgrades.
+	FarmFirst  *SourceCard  `json:"farmFirst"`     // The card to go for first, nil when none has an upgrade.
+	Cards      []SourceCard `json:"cards"`         // Recommended order: by best gain, cards whose best ties by gain per drop; cards with no upgrade last.
+	Items      []ItemGain   `json:"items"`         // Every simmed item by gain.
+	Checked    int32        `json:"checked"`       // Items simmed.
+	Candidates int32        `json:"candidates"`    // Gear sets simmed: every slot and suffix of each item.
+	Seconds    float64      `json:"seconds"`
 }
 
 type Swap struct {
 	Slot string   `json:"slot"`
 	From *ItemRef `json:"from"` // nil when the slot was empty.
 	To   ItemRef  `json:"to"`
+	// The random suffix to put it on with; 0 keeps the one it carries in the bags, else its first.
+	SuffixID int32 `json:"suffixId,omitempty"`
 }
 
 type BagSet struct {

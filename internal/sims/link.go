@@ -108,6 +108,9 @@ func ApplySwaps(e *character.Export, eq *proto.EquipmentSpec, swaps []api.Swap) 
 		} else if old := eq.Items[slot]; old.GetEnchant() != 0 && enchantStillFits(old.GetId(), it) {
 			spec.Enchant = old.Enchant
 		}
+		if spec.RandomSuffix == 0 && db.Suffixes[sw.SuffixID] != nil {
+			spec.RandomSuffix = sw.SuffixID
+		}
 		if spec.RandomSuffix == 0 && len(it.RandomSuffixOptions) > 0 {
 			spec.RandomSuffix = it.RandomSuffixOptions[0]
 		}
@@ -117,4 +120,16 @@ func ApplySwaps(e *character.Export, eq *proto.EquipmentSpec, swaps []api.Swap) 
 		}
 	}
 	return eq, nil
+}
+
+// A weapon enchant fits a two-handed weapon only if it was on one, and the other way round.
+func enchantStillFits(oldID int32, it *proto.UIItem) bool {
+	if it.Type != proto.ItemType_ItemTypeWeapon {
+		return true
+	}
+	old := gamedb.Get().Items[oldID]
+	if old == nil {
+		return false
+	}
+	return (old.HandType == proto.HandType_HandTypeTwoHand) == (it.HandType == proto.HandType_HandTypeTwoHand)
 }

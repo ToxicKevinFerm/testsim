@@ -33,8 +33,9 @@ type App struct {
 	catalog    *sims.Catalog
 	catalogDir string
 	busy       string
-	inboxAt    int64  // When the inbox was last written.
-	latest     string // A newer app release, for the inbox.
+	progress   float64 // 0..1 of the running sim, for the ones that report it.
+	inboxAt    int64   // When the inbox was last written.
+	latest     string  // A newer app release, for the inbox.
 
 	simMu sync.Mutex // One sim at a time: each already uses every core.
 	auto  chan *character.Export
@@ -99,7 +100,13 @@ func (a *App) cat() *sims.Catalog {
 
 func (a *App) setBusy(s string) {
 	a.mu.Lock()
-	a.busy = s
+	a.busy, a.progress = s, 0
+	a.mu.Unlock()
+}
+
+func (a *App) setProgress(f float64) {
+	a.mu.Lock()
+	a.progress = f
 	a.mu.Unlock()
 }
 
@@ -124,13 +131,13 @@ func (a *App) Status() api.Status {
 	last, who := a.watcher.Latest()
 	installed := wow.InstalledVersion(dir)
 	a.mu.Lock()
-	busy, inboxAt := a.busy, a.inboxAt
+	busy, progress, inboxAt := a.busy, a.progress, a.inboxAt
 	a.mu.Unlock()
 	return api.Status{
 		WowDir: dir, Found: wow.Valid(dir),
 		AddonInstalled: installed != "", AddonOutdated: installed != "" && installed != addon.Version(),
 		ExportFiles: wow.ExportFiles(dir), LastExport: last, LastExportCharacter: who,
-		InboxPending: inboxAt > last, Busy: busy, Version: Version, SimVersion: shortCommit(simdata.SimCommit()),
+		InboxPending: inboxAt > last, Busy: busy, Progress: progress, Version: Version, SimVersion: shortCommit(simdata.SimCommit()),
 	}
 }
 
@@ -357,18 +364,6 @@ func (a *App) Fights(key string) ([]api.FightGroup, error) {
 	return a.cat().Groups(e.Level), nil
 }
 
-func (a *App) Instances(key string) ([]api.Instance, error) {
-	e, err := a.export(key)
-	if err != nil {
-		return nil, err
-	}
-	var out []api.Instance
-	for _, inst := range a.cat().Near(e.Level) {
-		out = append(out, inst.Instance)
-	}
-	return out, nil
-}
-
 // The settings to sim a group with its chosen playstyle, the group and the fight.
 func (a *App) prepare(key string, group int32, fightID string) (*character.Export, *sims.Group, *sims.Playstyle, *proto.IndividualSimSettings, api.Fight, error) {
 	e, err := a.export(key)
@@ -493,16 +488,16 @@ func (a *App) ComparePlaystyles(key string, group int32, fightID string) ([]api.
 	return out, err
 }
 
-// The kinds of gear from outside raids and dungeons, with how many items of each the character could wear.
-func (a *App) Sources(key string) ([]api.Source, error) {
-	e, err := a.export(key)
+// Where the group's gear can come from, every item there the character could wear, and what the spec can rank on.
+func (a *App) DropsSetup(key string, group int32) (*api.DropsSetup, error) {
+	e, g, _, s, _, err := a.prepare(key, group, "")
 	if err != nil {
 		return nil, err
 	}
-	return sims.Sources(e), nil
+	return sims.DropsSetup(e, s.GetPlayer().GetEquipment(), sims.RankingMetrics(g.Spec)), nil
 }
 
-func (a *App) UpgradeFinder(key string, group int32, fightID string, zoneIDs []int32, sources []string) (*api.UpgradeResult, error) {
+func (a *App) UpgradeFinder(key string, group int32, fightID string, opts api.UpgradeOptions) (*api.UpgradeResult, error) {
 	e, g, _, s, f, err := a.prepare(key, group, fightID)
 	if err != nil {
 		return nil, err
@@ -510,28 +505,42 @@ func (a *App) UpgradeFinder(key string, group int32, fightID string, zoneIDs []i
 	var res *api.UpgradeResult
 	err = a.simming("Upgrade Finder for "+e.Name, func() error {
 		var err error
-		res, err = sims.UpgradeFinder(s, g.Spec, e, a.cat(), f, zoneIDs, sources)
+		res, err = sims.UpgradeFinder(s, g.Spec, e, f, opts, a.setProgress)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+	// The gear pane's badges and the game's tooltips read DPS; a run on another metric leaves them as they are.
+	if res.Metric != "dps" {
+		return res, nil
+	}
 	// The best upgrade per slot for the badges, and every upgrade for the tooltips.
 	hints := map[string]store.Hint{}
 	byItem := map[int32]store.Hint{}
-	for _, b := range res.Bosses {
-		for _, it := range b.Items {
-			if it.DPS <= 0 {
-				continue
+	for _, it := range res.Items {
+		if !it.Upgrade {
+			continue
+		}
+		source := ""
+		for _, c := range res.Cards {
+			for _, ci := range c.Items {
+				if ci.Item.ID == it.Item.ID && source == "" {
+					// A zone's drops from no one boss, such as its trash, name the zone too.
+					source = c.Label
+					if strings.Contains(c.Key, ":other:") {
+						source += " (" + c.Detail + ")"
+					}
+				}
 			}
-			h := store.Hint{UpgradeHint: api.UpgradeHint{Item: it.Item, DPS: round1(it.DPS), Source: b.Name}, Fight: f.Name}
-			slot := it.Slot
-			if cur, ok := hints[slot]; !ok || h.DPS > cur.DPS {
-				hints[slot] = h
-			}
-			if cur, ok := byItem[it.Item.ID]; !ok || h.DPS > cur.DPS {
-				byItem[it.Item.ID] = h
-			}
+		}
+		h := store.Hint{UpgradeHint: api.UpgradeHint{Item: it.Item, DPS: round1(it.Gain), Source: source}, Fight: f.Name}
+		slot := it.Slot
+		if cur, ok := hints[slot]; !ok || h.DPS > cur.DPS {
+			hints[slot] = h
+		}
+		if cur, ok := byItem[it.Item.ID]; !ok || h.DPS > cur.DPS {
+			byItem[it.Item.ID] = h
 		}
 	}
 	a.store.Update(func(d *store.Data) { d.Upgrades[groupKey(key, group)] = hints })
